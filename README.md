@@ -34,5 +34,5 @@ npx skills add lpsjor/skills
 ## Conventions
 
 - **Git boundary:** Assumes a git repository. Start each new slice on clean target paths (except when resuming a `HANDOFF-*.md`) and commit after reviewing each slice so `HEAD` reflects completed blockers.
-- **`docs/plans/`:** Stores plans, tickets, and temporary `HANDOFF-*.md` files. Add `docs/plans/` to `.gitignore` (or `.git/info/exclude`) if you do not want plans in git, or commit them as design records — both work. `HANDOFF-*.md` files are deleted automatically once the resumed slice finishes cleanly.
+- **`docs/plans/`:** Stores plans, tickets, and temporary `HANDOFF-*.md` files. Add `docs/plans/` to `.gitignore` (or `.git/info/exclude`) if you do not want plans in git, or commit them as design records — both work. `HANDOFF-*.md` files are deleted automatically once the resumed slice finishes cleanly; delete or archive completed plans and ticket folders after merging so `docs/plans/` stays current.
 - **`CODING_STANDARDS.md`:** Optional repo-root file for non-lintable judgement calls added via `/retro`. Rules marked `[blocking]` are scored as P1 by `/review`; other rules are P2.
