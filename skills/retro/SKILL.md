@@ -25,7 +25,7 @@ Reject any lesson that is:
 A lesson a compiler, analyzer, linter, or test *could* catch is not a prose rule. Route it to a check in Section 3.
 
 ## 3. Routing (Strict Order)
-Stop at the first fit. Read the repo's existing test, lint, typecheck, and CI commands before proposing a new check. Prefer fixing or tightening an existing check over adding a new one.
+Stop at the first fit. Read the existing repo-local test, lint, and typecheck commands before proposing a new check. Prefer fixing or tightening an existing check over adding a new one.
 
 1. **Existing check:** It would have caught the mistake, but is missing, skipped, or broken. Propose wiring or fixing that check.
 2. **New deterministic check:** The mistake is mechanical (banned API, import shape, file location, or any pattern a linter or test can fail). Propose the cheapest check in the repo's existing tooling.

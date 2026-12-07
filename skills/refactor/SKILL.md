@@ -13,7 +13,7 @@ disable-model-invocation: true
 - Once target paths are known and before editing, record `git status --short`; treat dirty paths outside the resumed handoff and user-confirmed target paths as the unrelated pre-edit dirty baseline. If any target path is already dirty (except paths listed as touched in the resumed handoff), stop, list them, and wait for the user to confirm they belong to this refactor or clean/commit them first.
 
 ## Mode 0 — Target Not Specified
-Inspect `git log --stat -n 30` for the area (or current module layout if history is too short). Prefer modules that change together often; ignore ugly code that rarely changes. Propose 1–3 places where a shallow module can become a deep one (small interface, cohesive logic, I/O at the boundary) with payoff and risk, then wait.
+Inspect `git log --format=%h --name-only -n 30` for the area (or current module layout if history is too short). Prefer modules that change together often; ignore ugly code that rarely changes. Propose 1–3 places where a shallow module can become a deep one (small interface, cohesive logic, I/O at the boundary) with payoff and risk, then wait.
 
 ## Mode A — Cleanup, Rename, or Optimization
 Sub-mode rules:

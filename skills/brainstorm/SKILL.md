@@ -11,7 +11,7 @@ disable-model-invocation: true
 - An existing plan and any `docs/plans/HANDOFF-*.md` are the incumbent proposal, not a constraint.
 
 ## Process
-1. Read the relevant code, callers, installed package versions, and `CODING_STANDARDS.md` at the repo root (when it exists) before proposing. Never ask what the code already answers.
+1. Read the relevant code, callers, project dependency manifest, and `CODING_STANDARDS.md` at the repo root (when it exists) before proposing. Never ask what the code already answers.
 2. When the problem has a genuine tension or trade-off, state the core constraint in one line first.
 3. Produce 2–3 directions that differ in approach, not wording:
    - When an incumbent plan exists, one direction must abandon it.

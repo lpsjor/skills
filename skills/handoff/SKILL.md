@@ -8,12 +8,12 @@ disable-model-invocation: true
 
 ## Hard Rules
 - Write `docs/plans/HANDOFF-<kebab-case-task>.md` in under 60 lines (overwrite if a handoff for this same task already exists).
-- Never write secrets, tokens, or PII. If a failure message contains them, keep the error identity and redact the secret.
+- Never read or write environment files, credentials, or personal data. Summarize status in your own words — never copy raw logs or command output into the handoff.
 - Link the plan or ticket by path when one exists. Do not copy its text or its decisions. No transcripts and no code dumps.
 
 ## Format
 1. **Objective:** One sentence, plus the plan or ticket path (if any).
-2. **Current State:** Branch name (or `detached HEAD at <sha>`), ahead/behind against upstream (or `no upstream`), paths this slice has touched (not a full status listing) with brief done vs remaining status, and verification status (plus one redacted failure line if failing).
+2. **Current State:** Branch name (or `detached HEAD at <sha>`), ahead/behind against upstream (or `no upstream`), paths this slice has touched (not a full status listing) with brief done vs remaining status, and verification status (command name, pass/fail, and a one-line summary of the failing test or error type — no raw log output).
 3. **Dead Ends:** Hypotheses already ruled out.
 4. **Anchors:** Paths, symbols, and invariants the remaining work needs that the plan does not already state.
 5. **Settled this session:** New decisions not already in the plan (omit when none).
