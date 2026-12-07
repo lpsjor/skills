@@ -7,14 +7,15 @@ disable-model-invocation: true
 # Debug — Root Cause First
 
 ## Hard Rules
-- Do not apply a fix in this turn. Do not commit.
-- If resuming a `docs/plans/HANDOFF-*.md` file, check its recorded branch against `HEAD` (if they differ, stop and name both; do not checkout), read its **Dead Ends** and **Anchors**, continue from **Next**, and delete that handoff once the root cause is confirmed (name it in the report).
-- Temporary diagnostic edits or logs are allowed only to gather evidence; record `git status --short -uall` before making any. Do not edit already-dirty files for temporary logs (use non-invasive inspection or ask the user to commit/stash first).
+- Do not apply a fix in this turn. Do not commit. Never read or output env files, credentials, or PII.
+- If resuming a `docs/plans/HANDOFF-*.md` file, check its recorded branch against `HEAD` (if they differ, stop and name both; do not checkout), read **Dead Ends** and **Anchors**, and continue from **Next**.
+  - On confirmed root cause, delete that handoff only if it lists no in-progress touched paths (name it); otherwise keep it untouched and warn the user.
+- Temporary diagnostic edits or logs are allowed only to gather evidence; record `git status --short -uall` before making any. Do not edit already-dirty files for temporary logs (use non-invasive inspection or ask the user to commit/stash first). Clean up temporary diagnostic edits before writing a mid-debug `/handoff`.
 
 ## Steps
 1. **Reproduce:** Establish the smallest repeatable reproduction (test, command, or exact steps) and observe the failure directly. If it cannot be reproduced yet, gather logs, inputs, and environment state to narrow the conditions.
 2. **Gather evidence:** Read the failing code path, callers, recent `git log --no-merges --oneline -n 10` for the area, and the actual error or state. Never guess what the code or runtime already answers.
-3. **Isolate:** List 1–3 concrete hypotheses, each with a falsifiable check. Run the cheapest check first, record dead ends, and narrow down until one root cause explains every observed symptom. If two consecutive checks fail to narrow the hypothesis space, stop and report **Inconclusive**.
+3. **Isolate:** List 1–3 concrete hypotheses, each with a falsifiable check. Run the cheapest check first, record dead ends, and narrow down until one root cause explains every observed symptom. If two consecutive checks fail to narrow the hypothesis space, run Step 4 (Clean up), then stop and report **Inconclusive**.
 4. **Clean up:** Remove only your temporary diagnostic edits and confirm with `git status --short -uall` that no debug artifacts remain. Never run `git checkout` or `git restore` on files that were already dirty before debugging.
 5. **Depth & blast radius (skip if Inconclusive):**
    - Classify the confirmed root cause as `Isolated mistake` or `Structural flaw` (same broken invariant/pattern in 2+ places, or proper fix changes ownership, contracts, or state across modules). When shared, run a targeted repo search for sibling sites.

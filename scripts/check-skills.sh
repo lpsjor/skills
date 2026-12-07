@@ -57,11 +57,52 @@ for skill_file in "$ROOT_DIR"/skills/*/SKILL.md; do
     fail "$skill_name: missing link in README.md"
   fi
 
+  if ! awk 'NR == 1 && /^---$/ { ok = 1; next } ok && /^---$/ { closed = 1; exit } END { exit !(ok && closed) }' "$skill_file"; then
+    fail "$skill_name: missing or unclosed YAML frontmatter"
+  fi
+
+  if ! grep -q "^name: $skill_name$" "$skill_file"; then
+    fail "$skill_name: frontmatter name does not match directory"
+  fi
+
+  if ! grep -qE '^description: .+' "$skill_file"; then
+    fail "$skill_name: missing non-empty frontmatter description"
+  fi
+
   if [ "$skill_name" != "handoff" ] && grep -q 'HANDOFF-' "$skill_file"; then
     next_line="$(grep '^[[:space:]]*6\. \*\*Next:\*\*' "$ROOT_DIR/skills/handoff/SKILL.md" || true)"
     if ! printf '%s' "$next_line" | grep -q "\`$skill_name\`"; then
       fail "handoff: Next line missing '$skill_name' (references HANDOFF-)"
     fi
+    if ! grep -q 'recorded branch against `HEAD`' "$skill_file"; then
+      fail "$skill_name: references HANDOFF- without recorded branch against HEAD check"
+    fi
+  fi
+
+  if [ "$skill_name" != "review" ]; then
+    bad_review_subagent="$(grep -n 'fresh subagent' "$skill_file" | grep '`review`' | grep -v 'review/SKILL.md' || true)"
+    if [ -n "$bad_review_subagent" ]; then
+      fail "$skill_name: fresh subagent review call missing review/SKILL.md"
+    fi
+  fi
+done
+
+handoff_file="$ROOT_DIR/skills/handoff/SKILL.md"
+handoff_targets="$(awk '
+  /^[[:space:]]*6\. \*\*Next:\*\*/ { print; next }
+  /^## Exit/ { in_exit = 1; next }
+  in_exit && /^## / { in_exit = 0; next }
+  in_exit { print }
+' "$handoff_file" | grep -oE '`/?[a-z]+([[:space:]]|`)' | tr -d '`/ ' | sort -u || true)"
+if [ -z "$handoff_targets" ]; then
+  fail "handoff: no target skills found in Next/Exit"
+fi
+for target in $handoff_targets; do
+  target_file="$ROOT_DIR/skills/$target/SKILL.md"
+  if [ ! -f "$target_file" ]; then
+    fail "handoff: Next/Exit references unknown skill '$target'"
+  elif ! grep -q 'HANDOFF-' "$target_file"; then
+    fail "handoff: Next/Exit references '$target' which does not handle HANDOFF-"
   fi
 done
 

@@ -7,9 +7,9 @@ disable-model-invocation: true
 # Retro — Post-Task Retrospective
 
 ## Hard Rules
-- Review the completed session (diff, errors, wasted turns, and user corrections) to extract durable lessons.
+- Review the completed session (diff, errors, wasted turns, and user corrections) to extract durable lessons; if run in a fresh session without context, ask for the friction or commits to review.
 - Do not modify installed skill packages. Do not create or edit an always-loaded instruction file.
-- Wait for user approval before editing any repo file.
+- Wait for user approval before editing any repo file. After applying an approved check update, run it to confirm it passes on `HEAD`.
 
 ## 1. High-Signal Friction Only
 - List only concrete friction that caused rework, slop, or risk: wrong assumptions, missed codebase invariants, or repeated user corrections.

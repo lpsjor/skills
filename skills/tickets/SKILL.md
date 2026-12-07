@@ -9,7 +9,7 @@ disable-model-invocation: true
 ## Hard Rules
 - Read the plan the user names. If none is named, read the `docs/plans/*.md` path from the conversation. Do not search the directory and pick a file.
 - If the plan's **Session size** is `one`, say so and stop.
-- If `docs/plans/<kebab-case-task>/` already contains tickets, stop and list them. Ask whether to replace all tickets or update only remaining incomplete tickets (leaving completed tickets on `HEAD` untouched). Do not overwrite without explicit confirmation.
+- If `docs/plans/<kebab-case-task>/` already contains tickets, stop and list them. Ask whether to replace all tickets or update only remaining incomplete tickets (leave tickets whose `done-when` and anchors already hold on `HEAD` untouched; delete obsolete uncompleted ticket files). Do not overwrite without explicit confirmation.
 - Do not copy the plan into the tickets. Do not edit application code.
 
 ## Slicing
@@ -29,7 +29,7 @@ Write files under `docs/plans/<kebab-case-task>/`, numbered from `01` in depende
 - **Multi-session:** `yes` (omit for single-session tickets).
 
 ## Check & Stop
-Before replying, verify that the ticket dependency graph is a DAG (no cycles, no missing blocker numbers) and that the tickets together cover every goal, invariant, and test seam in the parent plan.
+Before replying, verify that the ticket dependency graph is a DAG (no cycles, no missing blocker numbers), that each ticket leaves parent-plan invariants intact on `HEAD`, and that the tickets together cover every goal, invariant, and test seam in the parent plan.
 
 The last line names the first unblocked remaining ticket:
 

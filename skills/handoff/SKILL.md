@@ -7,7 +7,7 @@ disable-model-invocation: true
 # Handoff — Resume a Slice
 
 ## Hard Rules
-- Write `docs/plans/HANDOFF-<kebab-case-task>.md` in under 60 lines (overwrite if a handoff for this same task already exists).
+- Write `docs/plans/HANDOFF-<kebab-case-task>.md` in under 60 lines (when overwriting an existing handoff for this task, preserve prior **Dead Ends** and `(pre-existing)` tags).
 - Never read or write environment files, credentials, or personal data. Summarize status in your own words — never copy raw logs or command output into the handoff.
 - Link the plan or ticket by path when one exists. Do not copy its text or its decisions. No transcripts and no code dumps.
 

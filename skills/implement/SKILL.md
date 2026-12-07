@@ -17,7 +17,7 @@ disable-model-invocation: true
 - **Dirty anchors:** Record `git status --short -uall` before editing; treat dirty paths outside the resumed handoff and user-confirmed slice paths as the unrelated pre-edit dirty baseline. If any anchor path to edit is already dirty (except paths listed as touched in the resumed handoff), stop, list them, and wait for confirmation or cleanup.
 - **Circuit breaker:**
   - Stop immediately (do not hack around it) if codebase reality contradicts a settled premise, or if the slice requires violating **Invariants & Ownership** or **Data**, adding duplicate state, sync glue, or invariant-masking fallbacks, or editing behavioral files outside **Anchors**.
-  - Non-behavioral wiring outside **Anchors** is allowed if listed in the report: imports, exports, test registration, or mechanical call-site updates strictly matching a signature changed in **Data** with no new branching.
+  - Non-behavioral wiring outside **Anchors** is allowed only when not already dirty in the pre-edit baseline (otherwise stop and ask) and listed in the report: imports, exports, test registration, or mechanical call-site updates strictly matching a **Data** signature change with no new branching.
   - A missing decision inside the current goal stops for an in-place `/spec`; discarding the direction stops for `/brainstorm`. If partial edits exist when stopping, tell the user to run `/handoff` before switching.
 - **Do not transplant:** Never copy old control flow from listed paths (reading and writing them is allowed).
 
@@ -27,7 +27,7 @@ disable-model-invocation: true
 3. Follow the plan's test seam. When that seam is an automated test, write a failing test first and run it to confirm it fails for the expected reason. A manual check, cleanup, or migration runs the verification the plan or ticket names.
 4. Implement only this slice, keeping the diff minimal and clean. Do not start another ticket or clean unrelated legacy code.
 5. Run the slice's verification. Only treat a failure as pre-existing if recorded as pre-existing in a resumed handoff or confirmed by the user; record it and do not fix it. Any other failure stops the slice — report it as unverified (never run `git stash` to test `HEAD`, never claim green).
-6. Run `review` in a fresh subagent when available; otherwise load it in-session (reading `git diff HEAD -- <slice-files>` and untracked slice files, not memory).
+6. Run the `review` skill (instruct the subagent to read `review/SKILL.md`) in a fresh subagent when available; otherwise load it in-session (reading `git diff HEAD -- <slice-files>` and untracked slice files, not memory).
    - Pass all paths from `git status --short -uall` minus the unrelated pre-edit dirty baseline (including any baseline path edited this session), the plan/ticket paths, and recorded pre-existing failures. Leave findings for the user.
 
 ## Finish

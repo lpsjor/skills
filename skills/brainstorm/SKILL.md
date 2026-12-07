@@ -8,6 +8,7 @@ disable-model-invocation: true
 
 ## Hard Rules
 - Do not edit files. Do not write or update `docs/plans/`.
+- If resuming a `docs/plans/HANDOFF-*.md` file, check its recorded branch against `HEAD` (if they differ, stop and name both; do not checkout).
 - An existing plan and any `docs/plans/HANDOFF-*.md` are the incumbent proposal, not a constraint.
 
 ## Process
@@ -20,4 +21,4 @@ disable-model-invocation: true
 4. For each direction, state what it throws away, the cost, and the ugliest edge.
 
 ## Exit
-Stop. Ask which direction to carry into `/spec` in this same session (or execute directly in chat if trivial).
+Stop. Ask which direction to carry into `/spec` in this same session (or execute directly in chat if trivial; remind the user to delete any obsolete resumed handoff when skipping `/spec`).
