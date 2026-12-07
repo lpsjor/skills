@@ -13,11 +13,11 @@ disable-model-invocation: true
 
 ## Format
 1. **Objective:** One sentence, plus the plan or ticket path (if any).
-2. **Current State:** Branch name (or `detached HEAD at <sha>`), ahead/behind against upstream (or `no upstream`), paths this slice has touched (not a full status listing) with brief done vs remaining status, and verification status (command name, pass/fail, and a one-line summary of the failing test or error type — no raw log output).
+2. **Current State:** Branch name (or `detached HEAD at <sha>`), ahead/behind against upstream (or `no upstream`), paths this slice has touched (not a full status listing) with brief done vs remaining status, and verification status (command, pass/fail, one-line failure summary, tagged `(pre-existing)` only when already known pre-existing — no raw logs).
 3. **Dead Ends:** Hypotheses already ruled out.
 4. **Anchors:** Paths, symbols, and invariants the remaining work needs that the plan does not already state.
 5. **Settled this session:** New decisions not already in the plan (omit when none).
-6. **Next:** `implement` (plan or ticket slice in progress), `refactor` (standalone refactor in progress), `debug` (root-cause investigation in progress), or `spec` (planning in progress). Then the remaining steps; the first step is the immediate action.
+6. **Next:** `implement` (slice in progress), `refactor` (standalone refactor), `debug` (root-cause investigation), `spec` (planning), or `brainstorm` (discarding direction). Then list remaining steps; the first step is the immediate action.
 7. **Delete:** Delete this file when the task is done.
 
 ## Exit
@@ -25,4 +25,4 @@ The last line of the reply names the skill from **Next**:
 
 `/implement docs/plans/HANDOFF-<kebab-case-task>.md`
 
-Use `/refactor`, `/debug`, or `/spec` when **Next** is `refactor`, `debug`, or `spec`.
+Use `/brainstorm`, `/refactor`, `/debug`, or `/spec` when **Next** is `brainstorm`, `refactor`, `debug`, or `spec`.

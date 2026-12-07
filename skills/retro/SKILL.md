@@ -29,8 +29,10 @@ Stop at the first fit. Read the existing repo-local test, lint, and typecheck co
 
 1. **Existing check:** It would have caught the mistake, but is missing, skipped, or broken. Propose wiring or fixing that check.
 2. **New deterministic check:** The mistake is mechanical (banned API, import shape, file location, or any pattern a linter or test can fail). Propose the cheapest check in the repo's existing tooling.
-3. **Judgement call:** No check could enforce it. Propose the smallest edit to `CODING_STANDARDS.md` at the repo root (scope by language or directory in polyglot repos). Before adding a rule, check whether any existing rule is now enforced by tooling or obsolete and propose deleting it. Create the file only after the user approves the first rule. Do not assign P0/P1/P2 labels; mark a newly added rule with `[blocking]` only when this session introduced a defect that no check could catch (`review` scores the rule).
-4. **Upstream skill suggestion:** The gap is in `brainstorm`, `spec`, `tickets`, `implement`, `review`, `refactor`, `debug`, `handoff`, or `retro`. Only when routing reaches this step and an earlier skill ran in this session, name which skill should have caught the issue and why it missed. Do not edit installed `SKILL.md` copies; output the proposed wording for the central skills repository.
+3. **Judgement call:** No check could enforce it. Propose the smallest edit to `CODING_STANDARDS.md` at the repo root (scope by language or directory in polyglot repos).
+   - Before adding a rule, check whether any existing rule is now tooling-enforced or obsolete and propose deleting it. Create the file only after the user approves the first rule.
+   - Do not assign P0/P1/P2 labels; mark a new rule `[blocking]` only when this session introduced a defect no check could catch (`review` scores it).
+4. **Upstream skill suggestion:** The gap is in `brainstorm`, `spec`, `tickets`, `implement`, `review`, `refactor`, `debug`, `handoff`, or `retro`. Only when routing reaches this step and an earlier skill ran this session, name which skill missed it and why; output proposed wording for the central repo without editing installed copies.
 
 ## 4. Output & Approval
 Omit empty sections.

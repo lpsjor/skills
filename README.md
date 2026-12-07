@@ -9,7 +9,7 @@ Built on the open `SKILL.md` format for coding agents such as Claude Code, Codex
 
 ## Why This Pack
 
-- **Compact by design:** Every skill stays under 60 lines with explicit `Hard Rules` or `Stop Gates` — no bloated prompts, higher LLM adherence.
+- **Compact by design:** Every skill stays under 1000 words with short, scannable bullets and explicit `Hard Rules` or `Stop Gates` — no bloated prompts, higher LLM adherence.
 - **Explicit invocation:** 8 of 9 skills set `disable-model-invocation: true` so they run only when you type `/<skill>` and never hijack normal chat. Only `/review` omits it so `/implement`, `/refactor`, or a diff-review request can invoke it.
 - **Independent guardrails:** `/debug` isolates root cause before editing; `/review` runs read-only (in a fresh subagent when available); `/implement` stops on circuit breakers instead of hacking around broken invariants.
 - **Git `HEAD` as single source of truth:** Plans and tickets live in `docs/plans/`, while `HEAD` remains the only record of completed blockers — no stale status fields in markdown.
@@ -54,7 +54,7 @@ npx skills add lpsjor/skills --skill review
 | [`/implement`](skills/implement/SKILL.md) | Execute one plan, ticket, or handoff, verify, and run `review` | Code / tests |
 | [`/review`](skills/review/SKILL.md) | Read-only diff review for bugs, plan compliance, and standards | Nothing (read-only) |
 | [`/refactor`](skills/refactor/SKILL.md) | Standalone hotspot discovery, cleanup, optimization, or rewrite test prep | Code / tests |
-| [`/debug`](skills/debug/SKILL.md) | Reproduce and isolate root cause of an unknown bug before fixing | Nothing (diagnostic only) |
+| [`/debug`](skills/debug/SKILL.md) | Reproduce and isolate root cause of an unknown bug before fixing | Nothing (deletes resumed handoff once confirmed) |
 | [`/handoff`](skills/handoff/SKILL.md) | Save compact state to resume an in-progress slice in a fresh session | `docs/plans/HANDOFF-*.md` |
 | [`/retro`](skills/retro/SKILL.md) | Extract durable lessons into repo checks or `CODING_STANDARDS.md` | Checks / `CODING_STANDARDS.md` |
 

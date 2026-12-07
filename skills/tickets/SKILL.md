@@ -26,6 +26,7 @@ Write files under `docs/plans/<kebab-case-task>/`, numbered from `01` in depende
 - **Anchors:** files this slice touches (mark paths to be created).
 - **Verification:** commands and cases for this slice.
 - **Plan:** path to the parent plan.
+- **Multi-session:** `yes` (omit for single-session tickets).
 
 ## Check & Stop
 Before replying, verify that the ticket dependency graph is a DAG (no cycles, no missing blocker numbers) and that the tickets together cover every goal, invariant, and test seam in the parent plan.
