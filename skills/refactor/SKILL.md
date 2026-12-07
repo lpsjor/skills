@@ -27,7 +27,7 @@ Steps:
 2. Apply edits per sub-mode above and run targeted checks. Only treat a failure as pre-existing if observed in Step 1; any other failure stops the refactor.
 3. Run `review` in a fresh subagent when available; otherwise load it in-session (reading `git diff HEAD -- <target-files>` and untracked files, not memory).
    - Pass all paths from `git status --short -uall` minus the unrelated pre-edit dirty baseline (including any baseline path edited this session), recorded pre-existing failures, and any accepted scope limitation from **Pain diagnosis**.
-4. Do not commit or keep editing after `review` in this turn. On a later turn if the user asks to fix confirmed findings, apply only the confirmed fixes, re-verify, and re-run `review` before committing.
+4. Do not commit or keep editing after `review` in this turn. On a later turn if the user asks to fix confirmed findings, apply only the confirmed fixes, re-verify, and re-run `review` (passing the confirmed findings being fixed) before committing.
 
 Delete a resumed handoff (and name it in the summary) once its next steps are done and `review` returns no P0/P1 findings, on either the initial turn or a follow-up fix turn.
 
@@ -37,7 +37,7 @@ Summarize what changed, exact verification commands and outcomes (never claim gr
 1. Confirm before dropping compatibility and ask which legacy quirks to keep.
 2. Add characterization tests for external behavior that must survive and run them against the current implementation to confirm they pass.
 3. Run `review` in a fresh subagent when available (or in-session reading `git diff HEAD` and untracked test files) on the added/updated tests to catch tautological assertions. Do not edit after `review`, rewrite code, or write a plan this turn.
-   - On a later turn, apply only confirmed fixes, re-run tests, and re-run `review` before committing.
+   - On a later turn, apply only confirmed fixes, re-run tests, and re-run `review` (passing the confirmed findings being fixed) before committing.
 4. Delete a resumed handoff (and name it in the summary) once its next steps are done and `review` returns no P0/P1 findings (including on a follow-up fix turn).
 
 Remind the user to review and commit the characterization tests. The last line of the reply is:

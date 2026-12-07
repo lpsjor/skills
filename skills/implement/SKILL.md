@@ -32,6 +32,6 @@ disable-model-invocation: true
 
 ## Finish
 - Do not commit or keep editing after `review` in this turn.
-- If the user asks to fix confirmed findings in a later turn, apply only the confirmed fixes, re-run the slice's verification, and re-run `review` on the updated diff before committing.
+- If the user asks to fix confirmed findings in a later turn, apply only the confirmed fixes, re-run the slice's verification, and re-run `review` on the updated diff (passing the confirmed findings being fixed) before committing.
 - Handoff cleanup: once a resumed handoff's next steps are done and `review` returns no P0/P1 findings (on either the initial turn or a follow-up fix turn), delete that handoff file and name it in the report. Do not delete any other handoff.
 - Report what landed, the exact verification commands run and their outcomes (never claim green without running them), any allowed wiring files outside **Anchors**, and the review result. Remind the user to review and commit before starting the next slice or ticket.

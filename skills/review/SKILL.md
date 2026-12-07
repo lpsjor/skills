@@ -16,7 +16,7 @@ Use the first scope that exists:
 2. Uncommitted changes matching this task, including untracked new files from `git status --short -uall` (exclude `docs/plans/` unless requested). In a fresh session with both uncommitted files and unmerged commits on `HEAD`: confirm which to review if dirty files look unrelated; otherwise review all uncommitted and untracked files.
 3. Commits on `HEAD` not on the default branch. Resolve the default branch from `refs/remotes/origin/HEAD`; if absent, use `origin/main` or `origin/master` only when exactly one exists and differs from `HEAD`; otherwise ask for the base.
 
-List unrelated dirty paths and leave them out. Ask only when no scope can be resolved.
+List unrelated dirty paths and leave them out. Ask only when no scope can be resolved. When the caller passes confirmed prior findings on a re-review, verify each fix closes its original flaw AND still review the full updated diff for new regressions.
 
 Read callers and immediate upstream producers/callees of changed state or contracts (and sibling implementations only when changing a shared pattern). Findings apply only to the diff or callers/invariants it breaks. Read a `docs/plans/` plan when it belongs to this work (never scan to pick one), and `CODING_STANDARDS.md` at repo root when present.
 
