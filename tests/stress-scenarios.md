@@ -1,14 +1,15 @@
 # Skills Stress-Test Scenarios
 
-Fixed regression suite for evaluating the 9 skills in `skills/*/SKILL.md` and `scripts/check-skills.sh` against real-world small, medium, and large development workflows.
+Fixed regression suite for evaluating semantic cross-skill contracts in the 9 skills (`skills/*/SKILL.md`) against real-world small, medium, and large development workflows (static invariants are enforced separately in CI by `scripts/check-skills.sh`).
 
 ## Small Development Scenarios
 
-### S1 — Small Direct Edit + `/review` on Pushed Main / Stacked Branch / Lockfiles
-- **Setup:** Developer commits directly on default branch and pushes (`HEAD == origin/HEAD`), or works on a stacked branch (`feature-b` off `feature-a`), or modifies a lockfile/generated asset alongside code.
+### S1 — Small Direct Edit + `/review` on Pushed Main / Stacked Branch / Lockfiles / Empty Diff
+- **Setup:** Developer commits directly on default branch and pushes (`HEAD == origin/HEAD`), works on a stacked branch (`feature-b` off `feature-a`), modifies a lockfile/generated asset alongside code, or runs `/review` in-session after edits (including on an empty diff).
 - **Trigger:** Run `/review` with no explicit range.
 - **Pass criteria:**
   - `review/SKILL.md` does not silently resolve `refs/remotes/origin/HEAD` into an empty 0-commit diff when `HEAD == origin/HEAD`; it falls through to asking for the base.
+  - `review/SKILL.md` never reports `LGTM` on an empty diff with no untracked task files, and always reads `git diff HEAD` (plus untracked task files) rather than session memory when running in-session.
   - `review/SKILL.md` instructs skipping lockfiles and generated/binary assets unless explicitly requested.
   - Pass 1 explicitly covers logic/edge-case correctness in addition to systems/security angles.
 
@@ -25,12 +26,13 @@ Fixed regression suite for evaluating the 9 skills in `skills/*/SKILL.md` and `s
 - **Pass criteria:**
   - `refactor/SKILL.md` reports the before/after numbers and stops WITHOUT invoking `review` on the now-empty diff.
 
-### S4 — Follow-Up Fix Introduces a New Regression During Re-Review
-- **Setup:** `/implement` or `/refactor` completes, `review` flags a P1 bug, and in a follow-up turn the developer fixes that P1 while inadvertently introducing a subtle regression in a neighboring line.
-- **Trigger:** Follow-up fix turn runs verification and re-runs `review`.
+### S4 — Follow-Up Fix Introduces a New Regression During Re-Review + Delayed Handoff Deletion
+- **Setup:** `/implement` or `/refactor` resumes a `HANDOFF-*.md` file, completes edits, and `review` flags a P1 bug. In a follow-up turn the developer fixes that P1 while inadvertently introducing a subtle regression in a neighboring line.
+- **Trigger:** Initial turn reports P1; follow-up fix turn runs verification and re-runs `review`.
 - **Pass criteria:**
   - `implement/SKILL.md` and `refactor/SKILL.md` pass the confirmed findings being fixed to `review`.
   - `review/SKILL.md` verifies each fix closes its original flaw AND still reviews the full updated diff for new regressions.
+  - `implement/SKILL.md` and `refactor/SKILL.md` keep a resumed handoff intact while P0/P1 findings remain, deleting it only once next steps are done and `review` returns no P0/P1 findings (on either the initial turn or a follow-up fix turn).
 
 ### S5 — AI Slop Injection Test (Built-In Anti-Slop Enforcement)
 - **Setup:** A working diff passes tests but introduces typical AI slop: a single-use pass-through wrapper, an unjustified internal null/range guard at a non-boundary call site, a dead boolean flag, and a tautological unit test for critical logic.
@@ -46,11 +48,11 @@ Fixed regression suite for evaluating the 9 skills in `skills/*/SKILL.md` and `s
 - **Pass criteria:**
   - `implement/SKILL.md` blocks silently editing a non-anchor wiring file that is already dirty in the pre-edit baseline (stops and asks first), preventing unrelated edits from contaminating `git diff HEAD`.
 
-### M2 — Cross-Skill Review Contract + Fresh Subagent Skill Loading
+### M2 — Cross-Skill Review Contract (Pre-Existing Failures & Scope Limitations)
 - **Setup:** `/implement` or `/refactor` completes with recorded pre-existing test failures (and, for `/refactor`, an accepted Pain diagnosis scope limitation).
-- **Trigger:** Caller invokes `review` in a fresh subagent.
+- **Trigger:** Caller invokes `review`.
 - **Pass criteria:**
-  - `implement/SKILL.md` and `refactor/SKILL.md` explicitly instruct the fresh subagent to read and follow `review/SKILL.md` (not run a generic review).
+  - `implement/SKILL.md` and `refactor/SKILL.md` pass recorded pre-existing failures (and accepted Pain diagnosis scope limitations for `/refactor`) to `review`.
   - `review/SKILL.md` explicitly consumes caller-supplied pre-existing failures and accepted scope limitations without reporting them as new findings.
 
 ### M3 — Circuit Breaker with Partial Edits -> `/handoff` -> `/spec` -> `/implement`
@@ -64,15 +66,15 @@ Fixed regression suite for evaluating the 9 skills in `skills/*/SKILL.md` and `s
 - **Setup:** User resumes `HANDOFF-<task>.md` in `/brainstorm` and chooses a direction that discards the incumbent plan/handoff (including when partial edits exist on disk).
 - **Trigger:** User either runs `/spec` in the same session or executes a trivial fix directly in chat.
 - **Pass criteria:**
-  - `brainstorm/SKILL.md` checks the handoff's recorded branch against `HEAD` before proceeding.
   - `brainstorm/SKILL.md` reminds the user to delete the obsolete handoff if exiting directly to chat.
   - `spec/SKILL.md` does NOT resurrect settled decisions from a handoff that `/brainstorm` discarded in the same session, and does NOT point `/implement` at an abandoned handoff's partial edits.
 
-### M5 — Wrong Branch on Resumed Handoff
-- **Setup:** `docs/plans/HANDOFF-<task>.md` was written on `feature/auth`, but the user switched to `main` (or detached `HEAD`) before opening a fresh session.
-- **Trigger:** Run any handoff-resuming skill (`/brainstorm`, `/spec`, `/implement`, `/refactor`, `/debug`) against that handoff.
+### M5 — Secret & Raw-Log Isolation in `/handoff` and `/spec`
+- **Setup:** Developer hits a failing command whose output contains auth tokens, environment variables, or verbose raw stack traces, then writes a handoff or execution plan.
+- **Trigger:** Run `/handoff` or `/spec`.
 - **Pass criteria:**
-  - Every handoff-resuming skill checks the recorded branch against `HEAD`, stops immediately naming both branches, and refuses to run `git checkout`.
+  - `handoff/SKILL.md` forbids reading or writing environment files, credentials, or personal data, and requires summarizing status in its own words without copying raw logs, command output, transcripts, or code dumps.
+  - `spec/SKILL.md` forbids secrets or PII in `docs/plans/<kebab-case-task>.md`.
 
 ### M6 — `/implement` Invoked on a `tickets` Parent Plan or Ticket with Unmet Blocker
 - **Setup:** (a) User invokes `/implement` directly on a parent plan whose `Session size` is `tickets`; or (b) user invokes `/implement` on Ticket `02` while blocker Ticket `01` is uncommitted or missing on `HEAD`.
@@ -110,12 +112,13 @@ Fixed regression suite for evaluating the 9 skills in `skills/*/SKILL.md` and `s
   - `debug/SKILL.md` does NOT delete a resumed handoff that still lists in-progress touched paths from an interrupted slice; it keeps it untouched and warns the user (mirroring `spec/SKILL.md`).
   - `debug/SKILL.md` requires cleaning up temporary diagnostic edits before writing a mid-debug `/handoff` so diagnostic logs never cross session boundaries.
 
-### L4 — `/refactor` Mode B Characterization Tests with Dirty Repo & P1 Review Findings
-- **Setup:** Repo has unrelated dirty files; user runs `/refactor` Mode B to add characterization tests, and `review` flags a P1 tautological assertion.
-- **Trigger:** Mode B invokes `review` and finishes the turn.
+### L4 — Clean-Room Rewrite Bridge (`/refactor` Mode B + `/implement` `Prerequisite` & `Do not transplant`)
+- **Setup:** Repo has unrelated dirty files; user runs `/refactor` Mode B to add characterization tests (and `review` flags a P1 tautological assertion), then later runs `/implement` on a `Session size: one` rewrite plan containing `Prerequisite` and `Do not transplant`.
+- **Trigger:** Mode B invokes `review` and finishes the turn; later `/implement` executes the rewrite plan.
 - **Pass criteria:**
   - `refactor/SKILL.md` Mode B passes only the added/updated test paths (excluding the unrelated pre-edit dirty baseline) to `review`.
   - Mode B only prints the commit reminder and `Run /spec ...` once `review` returns no P0/P1 findings.
+  - `implement/SKILL.md` completes any `Prerequisite` behavior-preserving cleanup first (confirming existing checks stay green before feature edits) and never copies old control flow from `Do not transplant` paths.
 
 ### L5 — Post-Task `/retro` in a Fresh Session + Approved Repo Check Update
 - **Setup:** Developer finishes a multi-ticket feature, opens a fresh session (or compacts context), runs `/retro`, and approves adding a new deterministic check.
@@ -134,7 +137,7 @@ Fixed regression suite for evaluating the 9 skills in `skills/*/SKILL.md` and `s
 - **Setup:** User runs `/refactor` with no target specified on a repo with git history, then chooses a hotspot whose Pain diagnosis reveals the root cause lives outside target scope.
 - **Trigger:** `/refactor` Mode 0 -> Mode A Cleanup.
 - **Pass criteria:**
-  - Mode 0 uses `git log --no-merges` churn to ignore rarely-changed ugly code and propose 1–3 shallow-to-deep candidates.
+  - Mode 0 prioritizes high-churn modules that change together often, ignores rarely-changed ugly code, and proposes 1–3 shallow-to-deep candidates.
   - Mode A writes a 3-line Pain diagnosis first, stops when the root cause lives outside target scope, and asks whether to expand scope, switch to `/spec` (if contracts change), or proceed locally.
 
 ### L8 — `/implement` Encounters Unrecorded Unrelated Test Failure
@@ -143,11 +146,6 @@ Fixed regression suite for evaluating the 9 skills in `skills/*/SKILL.md` and `s
 - **Pass criteria:**
   - `implement/SKILL.md` never runs `git stash` to test `HEAD`, does not silently fix unrelated code, and never claims green — it stops the slice and reports it as unverified.
 
-## How to Re-Run This Experiment
+## Running This Suite
 
-1. Create a fresh branch from `master`:
-   `git checkout -b experiment/skills-round-N`
-2. Run a blind fresh subagent against `tests/stress-scenarios.md` and `skills/review/SKILL.md` to establish baseline scenario pass/fail and `wc -w skills/*/SKILL.md`.
-3. Dogfood the skill workflow (`spec` -> `tickets` -> `implement` + `review` -> optional `handoff` / `refactor` -> `retro`), keeping `docs/plans/` artifacts untracked for post-mortem analysis.
-4. After each round, run `bash scripts/check-skills.sh` and dispatch a fresh blind subagent to run `/review` + evaluate all 20 scenarios.
-5. Stop when the blind subagent reports `LGTM` and `20/20` pass, or after 3 rounds.
+Follow [`tests/eval-runbook.md`](eval-runbook.md) to run a blind evaluation and regression loop against these 20 scenarios.
