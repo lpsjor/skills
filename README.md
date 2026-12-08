@@ -27,7 +27,7 @@ npx skills add lpsjor/skills --skill review
 - **No hijacked chat -> explicit invocation:** 8 of 9 skills set `disable-model-invocation: true`, running only when you type `/<skill>`. Only `/review` omits it so `/implement`, `/refactor`, or a diff-review request can invoke it.
 - **No blind edits or AI slop -> independent guardrails:** `/debug` isolates root cause before editing; `/review` runs read-only (in a fresh subagent when available) with built-in anti-slop checks; `/spec` and `/debug` run a read-only Challenge pass on risky changes; `/implement` stops on circuit breakers instead of hacking around broken invariants.
 - **No stale markdown checklists -> `HEAD` is the single source of truth:** Plans and tickets live in `docs/plans/`, while `HEAD` remains the only record of completed blockers. Mid-work session breaks use a compact (< 60 line) `/handoff` file with an explicit cleanup lifecycle.
-- **No untested prompts -> CI & regression rubric:** Cross-skill contracts, word budgets, frontmatter, and safe git idioms are enforced by [`scripts/check-skills.sh`](scripts/check-skills.sh) in GitHub Actions, backed by a 20-scenario regression suite ([`tests/stress-scenarios.md`](tests/stress-scenarios.md)) and an agent-executable blind-audit runbook ([`tests/eval-runbook.md`](tests/eval-runbook.md)).
+- **No untested prompts -> CI & regression rubric:** Cross-skill contracts, word budgets, frontmatter, and safe git idioms are enforced by [`scripts/check-skills.sh`](scripts/check-skills.sh) in GitHub Actions, backed by a 26-scenario regression suite ([`tests/stress-scenarios.md`](tests/stress-scenarios.md)) and an agent-executable blind-audit runbook ([`tests/eval-runbook.md`](tests/eval-runbook.md)).
 
 ## How It Fits Together
 
@@ -66,7 +66,7 @@ npx skills add lpsjor/skills --skill review
 | [`/spec`](skills/spec/SKILL.md) | Converge on a direction and write an executable plan | `docs/plans/<task>.md` (and handoff cleanup/update) | Yes |
 | [`/tickets`](skills/tickets/SKILL.md) | Split a multi-session plan into vertical slices | `docs/plans/<task>/NN-*.md` | No |
 | [`/implement`](skills/implement/SKILL.md) | Execute one plan, ticket, or handoff, verify, and run `review` | Code / tests (deletes resumed handoff once clean) | Yes |
-| [`/review`](skills/review/SKILL.md) | Read-only diff review for bugs, plan compliance, and standards | Nothing (read-only) | No |
+| [`/review`](skills/review/SKILL.md) | Universal read-only review (session, docs, files, or diffs) with Pass 0 minimalism and Red Team | Nothing (read-only) | No |
 | [`/refactor`](skills/refactor/SKILL.md) | Standalone hotspot discovery, cleanup, optimization, or rewrite test prep | Code / tests (deletes resumed handoff once clean) | Yes |
 | [`/debug`](skills/debug/SKILL.md) | Reproduce and isolate root cause of an unknown bug before fixing | Nothing (temporary logs cleaned up; deletes resumed handoff only if no touched paths) | Yes |
 | [`/handoff`](skills/handoff/SKILL.md) | Save compact state to resume work in a fresh session | `docs/plans/HANDOFF-<task>.md` | Overwrites |
@@ -96,7 +96,7 @@ Diverge on approaches before planning, or discard an incumbent plan and propose 
 **How it works:**
 - Reads relevant code, callers, dependency manifest, and `CODING_STANDARDS.md` (when present) before proposing.
 - States the core tension in one line (when one exists), then produces 2–3 distinct directions with what each throws away, its cost, and its ugliest edge.
-- When an incumbent plan exists, at least one direction abandons it; when none exists, one direction is the smallest viable change (including deleting code, reusing an existing mechanism, or changing config).
+- When an incumbent plan exists, at least one direction abandons it; when none exists, one direction is **Delete-First / Minimal MVP** (naming what can be deleted, reused, or left unbuilt and the smallest sharp form for what remains).
 
 **Guardrails & exit:**
 - Strictly read-only (never edits code or `docs/plans/`).
@@ -126,7 +126,7 @@ Converge on a chosen direction and write a self-contained execution plan (`docs/
 ```
 
 **How it works:**
-- **Settle:** Reads code, callers, module boundaries, dependency manifest, and `CODING_STANDARDS.md`. Checks if deletion, reuse, or config solves the goal. Pushes back once with a simpler counter-proposal if the design forces boolean soup, dual state, state-sync glue, or pure logic tangled with I/O. Confirms the test seam before writing.
+- **Settle:** Reads code, callers, module boundaries, dependency manifest, and `CODING_STANDARDS.md`. Applies two-stage minimalism (existence proof routing rejected files/modes/abstractions to **Non-Goals**, then smallest sharp form via deletion, reuse, or config first). Pushes back once with a simpler counter-proposal if the design forces boolean soup, dual state, state-sync glue, or pure logic tangled with I/O. Confirms the test seam before writing.
 - **Write plan:** Produces `docs/plans/<kebab-case-task>.md` with Goal & Non-Goals, Data, Behavior, Invariants & Ownership, Anchors, Test seams, Boundaries, Verification, Session size (`one` or `tickets`), plus optional Prerequisite, Discarded, and Do not transplant sections.
 - **Challenge pass (max 1):** Triggered automatically when `Session size` is `tickets`, or the plan touches persisted/wire data, public contracts, auth, or concurrency. Runs read-only in a fresh subagent when available (max 3 evidence-backed flaws; never silently overrides user-confirmed decisions).
 
@@ -188,7 +188,7 @@ Implement one plan, one ticket, or one handoff, run verification, and invoke rea
 **How it works:**
 1. Reads the target (plus parent plan for a ticket, or linked plan/ticket for a handoff), anchors, and `CODING_STANDARDS.md`.
 2. Completes any `Prerequisite` cleanup first (for `Session size: one` plans) and confirms existing checks stay green.
-3. Follows the test seam (writes a failing automated test first when the seam is automated), implements only the slice, and runs slice verification.
+3. Follows the test seam (writes a failing automated test first when the seam is automated), implements only the slice in its smallest sharp form (no unrequested helpers, flags, or prose; reuses existing code), and runs slice verification.
 4. Runs `review` in a fresh subagent (instructed to read `review/SKILL.md`) when available, or in-session from `git diff HEAD`, passing the slice's changed files, plan/ticket paths, and any recorded pre-existing failures.
 
 **Stop gates & follow-up turns:**
@@ -202,39 +202,39 @@ Implement one plan, one ticket, or one handoff, run verification, and invoke rea
 </details>
 
 <details>
-<summary><strong><code>/review</code></strong> — Read-only diff review for bugs, plan compliance, and standards</summary>
+<summary><strong><code>/review</code></strong> — Universal read-only review (session, docs, files, or diffs) with Pass 0 minimalism and Red Team</summary>
 
-Read-only diff review for provable bugs, plan compliance, `CODING_STANDARDS.md`, and AI slop / test quality. This is the only skill without `disable-model-invocation: true`, so `/implement`, `/refactor`, or a natural-language diff-review request can invoke it.
+Universal read-only review of session proposals, docs, files, or code diffs for existence necessity, minimal form, Red Team flaws, provable bugs, plan compliance, and `CODING_STANDARDS.md`. This is the only skill without `disable-model-invocation: true`, so `/implement`, `/refactor`, or a natural-language review request can invoke it.
 
 **Entry points:**
 ```text
-# Auto-detect scope (uncommitted task changes, or branch commits ahead of default branch)
+# Session-first: review the current session's latest proposal/output (plus git diff HEAD if edited)
 /review
+
+# Review a specific doc, file, or directory (no git diff required)
+/review docs/plans/session-timeout.md
+/review src/auth/session.ts
 
 # Review a specific git range or commit
 /review main..HEAD
 /review HEAD~2..HEAD
-
-# Review specific files (optionally with a plan)
-/review src/auth/session.ts src/auth/session.test.ts against docs/plans/session-timeout.md
 ```
 
 **Scope resolution (first match):**
-1. Caller-supplied file list (and plan/ticket paths) or user-named git range.
-2. Uncommitted and untracked task changes from `git status --short -uall` (excluding `docs/plans/` unless requested; asks if dirty files look unrelated alongside unmerged commits).
-3. Commits on `HEAD` not on the default branch (`refs/remotes/origin/HEAD`, or `origin/main`/`origin/master`), only when `HEAD` differs from it — otherwise asks for the base instead of reviewing an empty diff.
+1. Caller-supplied file list (plus plan/ticket paths, pre-existing failures, accepted scope limitations, confirmed prior findings).
+2. User-named target: reads full file(s) from disk for named files/docs/directories (plus `git diff HEAD -- <path>` if dirty), or reads the git diff for a named commit/range.
+3. No argument (Session-first): reviews the current session's proposal/decision/plan/output (plus `git diff HEAD` and untracked task files if edited); in an empty session, falls back to uncommitted/untracked task files; stops and asks if both are empty (never `LGTM` on empty input).
 
-Skips lockfiles and generated/binary assets unless requested. An empty diff is never `LGTM`.
+Runs in a single zero-context fresh subagent when invoked directly in a parent session (no recursive re-dispatch when called by `/implement` or `/refactor`). Skips lockfiles and generated/binary assets unless requested.
 
-**Four review passes & severity:**
-1. **Correctness:** Logic/edge cases, lifecycle/cancellation, concurrency/re-entrancy, hostile inputs/auth/secrets, resource/state integrity, compatibility/persistence.
-2. **Plan:** Missed requirements, excluded behavior, violated invariants/ownership (when a plan/ticket applies).
-3. **Standards:** Violations of repo-root `CODING_STANDARDS.md` (rules marked `[blocking]` score as P1; others as P2).
-4. **Tests & structure:** Tautological tests, missing regression tests, unexplained assertion edits, dead state/abstractions, and unjustified internal null/range guards or state-sync glue (without nitpicking style or splitting cohesive logic).
+**Passes & severity (silent-by-default — omits empty angles):**
+- **Pass 0 — Necessity & Minimalism (Always):** Existence proof (what can be deleted outright?) + smallest sharp form for surviving elements (capped at P2 on code diffs to avoid blocking handoff cleanup).
+- **Proposal / Doc Track (Additive):** Red Team (hidden assumptions, perverse incentives, 30-day pre-mortem, caller misuse, hidden coupling) + simpler counter-framing.
+- **Code / Diff Track (Additive):** 6-angle Correctness + Red Team boundary attacks, Plan compliance, `CODING_STANDARDS.md` (`[blocking]` = P1), and Tests & internal-guard anti-slop checks.
 
-- **P0 / P1:** Provable bugs, security/data issues, missed plan requirements, missing/tautological critical tests, or `[blocking]` standards — always include a concrete `Trace` (`Initial state -> Trigger -> file:line -> Failure`) or plan heading.
-- **P2:** Non-breaking structural debt or non-blocking standards — reported and left in place.
-- **Re-reviews:** When given confirmed prior findings, verifies each fix closes the original flaw and still reviews the full updated diff for new regressions.
+- **P0 / P1:** Provable bugs, security/data issues, missed plan requirements, missing/tautological critical tests, `[blocking]` standards, or fatal proposal flaws — always include a concrete `Trace` (`Initial state -> Trigger -> file:line -> Failure` for code, or `Premise/State -> Trigger/Scenario -> Failure` for proposals/docs).
+- **P2:** Non-breaking structural debt, Pass 0 code-diff simplifications, or non-blocking standards — reported and left in place.
+- **Re-reviews:** Verifies each confirmed fix closes its original flaw and still reviews the full updated diff for new regressions.
 
 </details>
 
@@ -266,8 +266,8 @@ Standalone hotspot discovery, behavior-preserving cleanup, mechanical rename, be
 ```
 
 **Mode details & guardrails:**
-- **Mode 0:** Uses `git log --no-merges` churn to focus on modules that change together often and ignore rarely-touched ugly code; proposes 1–3 candidates with payoff/risk and waits.
-- **Mode A (Cleanup):** Writes a 3-line Pain diagnosis before editing. If the root cause lives outside target scope, stops and asks whether to expand scope, switch to `/spec`, or proceed locally.
+- **Mode 0:** Uses `git log --no-merges` churn to focus on modules that change together often and ignore rarely-touched ugly code; checks whole-unit deletion candidates first, then proposes 1–3 deletion or module-deepening candidates with payoff/risk and waits.
+- **Mode A (Cleanup):** Checks whole-unit deletion candidates (files, flags, modes, wrappers, layers) before structural refactors, reduces surviving code to its smallest sharp form, and writes a 3-line Pain diagnosis before editing. If the root cause lives outside target scope, stops and asks whether to expand scope, switch to `/spec`, or proceed locally.
 - **Mode A (Optimization):** Stops before editing if no repeatable baseline exists. If post-edit numbers do not improve, undoes only the optimization edits, reports before/after numbers, and stops without calling `review`.
 - **Mode B (Rewrite prep):** Confirms dropped compatibility and kept legacy quirks, adds passing characterization tests against the current implementation, runs `review` on the test files to catch tautological assertions, and once clean directs you to `/spec` (using `Do not transplant` and `Discarded`).
 - Never adds features, edits dirty target paths without confirmation, or commits. Deletes a resumed handoff once `review` returns no P0/P1 findings.
@@ -365,7 +365,7 @@ Post-task retrospective that extracts durable lessons and routes mechanical mist
 This repository treats skill prompts like production code — with automated CI invariants and a fixed blind-audit loop:
 
 - **Automated lint & contract checks ([`scripts/check-skills.sh`](scripts/check-skills.sh)):** Runs on every push to `master` and pull request via [GitHub Actions](.github/workflows/check-skills.yml). Verifies word budgets (`<= 1000` words/skill, `<= 55` words/line), YAML frontmatter, `disable-model-invocation` policy, safe git idioms, bidirectional `HANDOFF-` contracts, fresh-subagent `review/SKILL.md` loading, and `README.md` link coverage.
-- **20-scenario stress-test suite ([`tests/stress-scenarios.md`](tests/stress-scenarios.md)) & evaluation runbook ([`tests/eval-runbook.md`](tests/eval-runbook.md)):** Covers edge cases like pushed `HEAD == origin/HEAD`, empty diffs, AI slop injection, dirty non-anchor wiring files, secret/raw-log isolation, circuit breakers with partial edits, multi-session refactor regressions, and mid-flight ticket re-slicing — paired with an agent-executable blind-audit runbook.
+- **26-scenario stress-test suite ([`tests/stress-scenarios.md`](tests/stress-scenarios.md)) & evaluation runbook ([`tests/eval-runbook.md`](tests/eval-runbook.md)):** Covers edge cases like session-first `/review`, pure-proposal Red Team + Pass 0 minimalism, mixed doc+code additive tracks, upstream two-stage minimalism, empty inputs, AI slop injection vs. legitimate boundary validation, dirty non-anchor wiring files, secret/raw-log isolation, circuit breakers with partial edits, multi-session refactor regressions, and mid-flight ticket re-slicing — paired with a minimal blind-audit loop.
 
 ```bash
 # Run static checks locally

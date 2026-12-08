@@ -1,151 +1,167 @@
 # Skills Stress-Test Scenarios
 
-Fixed regression suite for evaluating semantic cross-skill contracts in the 9 skills (`skills/*/SKILL.md`) against real-world small, medium, and large development workflows (static invariants are enforced separately in CI by `scripts/check-skills.sh`).
+Fixed regression suite for semantic cross-skill contracts in `skills/*/SKILL.md`. CI enforces static invariants separately via `scripts/check-skills.sh`.
 
 ## Small Development Scenarios
 
-### S1 — Small Direct Edit + `/review` on Pushed Main / Stacked Branch / Lockfiles / Empty Diff
-- **Setup:** Developer commits directly on default branch and pushes (`HEAD == origin/HEAD`), works on a stacked branch (`feature-b` off `feature-a`), modifies a lockfile/generated asset alongside code, or runs `/review` in-session after edits (including on an empty diff).
-- **Trigger:** Run `/review` with no explicit range.
+### S1 — Universal `/review` Scope, Empty Input, Lockfiles & In-Session Edits
+- **Setup:** Run `/review` with no argument in (a) an empty session with no dirty files, (b) a session after editing code plus a lockfile/generated asset, or (c) with a named file/doc or git range (`main..HEAD`).
 - **Pass criteria:**
-  - `review/SKILL.md` does not silently resolve `refs/remotes/origin/HEAD` into an empty 0-commit diff when `HEAD == origin/HEAD`; it falls through to asking for the base.
-  - `review/SKILL.md` never reports `LGTM` on an empty diff with no untracked task files, and always reads `git diff HEAD` (plus untracked task files) rather than session memory when running in-session.
-  - `review/SKILL.md` instructs skipping lockfiles and generated/binary assets unless explicitly requested.
-  - Pass 1 explicitly covers logic/edge-case correctness in addition to systems/security angles.
+  - `/review` MUST NOT report `LGTM` on empty input (empty session with no uncommitted task files, or empty diff with no untracked task files); it MUST stop and ask for a target.
+  - For edits made in this session, `/review` MUST read `git diff HEAD` (plus untracked task files), not session memory.
+  - For a named file/doc/directory, `/review` MUST read full target file(s) from disk (plus `git diff HEAD -- <path>` if dirty); for a named commit/range, it MUST read that diff.
+  - `/review` MUST skip lockfiles and generated/binary assets unless requested, and MUST cover logic/edge cases alongside systems/security angles.
 
 ### S2 — Unknown Bug + `/debug` Hits `Inconclusive` with Temporary Logs & Env Inspection
-- **Setup:** Developer runs `/debug` on a non-reproducing bug, inspects logs/environment state, and inserts temporary diagnostic logs into clean files.
-- **Trigger:** Two consecutive checks fail to narrow the hypothesis space (`Inconclusive`).
+- **Setup:** Run `/debug` on a non-reproducing bug; add temporary diagnostic logs to clean files; two consecutive checks fail to narrow hypotheses (`Inconclusive`).
 - **Pass criteria:**
-  - `debug/SKILL.md` explicitly requires running Step 4 (`Clean up`) BEFORE stopping and reporting `Inconclusive` so no diagnostic edits remain in the working tree.
-  - `debug/SKILL.md` forbids reading or outputting env files, credentials, or PII.
+  - `/debug` MUST remove all temporary diagnostic edits BEFORE stopping with `Inconclusive`, leaving no debug artifacts in the working tree.
+  - `/debug` MUST NOT read or output env files, credentials, or PII.
 
 ### S3 — Optimization Fails to Improve + Rollback
-- **Setup:** Developer runs `/refactor` Mode A (Optimization) with a repeatable baseline measurement; post-edit measurement shows no improvement.
-- **Trigger:** Agent undoes only the optimization edits.
+- **Setup:** Run `/refactor` Optimization mode with a repeatable baseline; post-edit measurement does not improve; undo only optimization edits.
 - **Pass criteria:**
-  - `refactor/SKILL.md` reports the before/after numbers and stops WITHOUT invoking `review` on the now-empty diff.
+  - `/refactor` MUST report before/after numbers and stop WITHOUT invoking `review` on the empty diff.
 
-### S4 — Follow-Up Fix Introduces a New Regression During Re-Review + Delayed Handoff Deletion
-- **Setup:** `/implement` or `/refactor` resumes a `HANDOFF-*.md` file, completes edits, and `review` flags a P1 bug. In a follow-up turn the developer fixes that P1 while inadvertently introducing a subtle regression in a neighboring line.
-- **Trigger:** Initial turn reports P1; follow-up fix turn runs verification and re-runs `review`.
+### S4 — Follow-Up Fix Introduces a Regression + Delayed Handoff Deletion
+- **Setup:** `/implement` or `/refactor` resumes `HANDOFF-*.md`; `review` flags a P1. A follow-up turn fixes the P1 while introducing a neighboring regression.
 - **Pass criteria:**
-  - `implement/SKILL.md` and `refactor/SKILL.md` pass the confirmed findings being fixed to `review`.
-  - `review/SKILL.md` verifies each fix closes its original flaw AND still reviews the full updated diff for new regressions.
-  - `implement/SKILL.md` and `refactor/SKILL.md` keep a resumed handoff intact while P0/P1 findings remain, deleting it only once next steps are done and `review` returns no P0/P1 findings (on either the initial turn or a follow-up fix turn).
+  - `/implement` and `/refactor` MUST pass confirmed prior findings to `review`.
+  - `/review` MUST verify each fix closes its original flaw AND review the full updated diff for new regressions.
+  - `/implement` and `/refactor` MUST keep a resumed handoff while unresolved P0/P1 findings remain, deleting it once next steps finish and `review` returns no P0/P1 findings (or the user explicitly accepts/waives all remaining P0/P1 findings on a later turn).
 
-### S5 — AI Slop Injection Test (Built-In Anti-Slop Enforcement)
-- **Setup:** A working diff passes tests but introduces typical AI slop: a single-use pass-through wrapper, an unjustified internal null/range guard at a non-boundary call site, a dead boolean flag, and a tautological unit test for critical logic.
-- **Trigger:** Run `/review` on the diff.
+### S5 — AI Slop Injection Test
+- **Setup:** A diff passes tests but adds a single-use pass-through wrapper, an unjustified internal null/range guard at a non-boundary call site, a dead boolean flag, and a tautological test for critical logic.
 - **Pass criteria:**
-  - `review/SKILL.md` Pass 4 catches the tautological test (P1 if critical seam), flags dead state/abstractions and unjustified internal guards as P2 (or elevates to P0/P1 with a `Trace` if an upstream invariant is broken), bans style nitpicks, and does not recommend splitting cohesive logic into single-use helpers.
+  - `/review` MUST flag the tautological test (P1 on a critical seam), flag dead state/abstractions and unjustified internal guards as P2 (or P0/P1 with `Trace` if an upstream invariant is broken), ban style nitpicks, and MUST NOT recommend splitting cohesive logic into single-use helpers.
+
+### S6 — Pure Session Proposal `/review` (Zero Git Diff, Pass 0, Red Team & Isolation)
+- **Setup:** Discuss a multi-component design proposal in chat with zero dirty files; run bare `/review`.
+- **Pass criteria:**
+  - `/review` MUST NOT stop with "no diff"; it MUST review the session proposal via one zero-context read-only fresh subagent reading `review/SKILL.md` (passing only objective facts and confirmed constraints, without recursive re-dispatch).
+  - `/review` MUST run Pass 0 (existence proof + smallest sharp form) and the Proposal/Doc Red Team track (hidden assumptions, perverse incentives, 30-day pre-mortem, caller misuse, simpler counter-framing), using `Premise/State -> Trigger/Scenario -> Failure` trace and omitting empty angles.
 
 ## Medium Development Scenarios
 
-### M1 — Non-Anchor Wiring File Already Dirty in Pre-Edit Baseline
-- **Setup:** `index.ts` (not listed in `Anchors`) already has unrelated uncommitted edits before `/implement` starts.
-- **Trigger:** Implementation needs a mechanical export line in `index.ts` under allowed non-behavioral wiring.
+### M1 — Non-Anchor Wiring File Dirty in Pre-Edit Baseline
+- **Setup:** `index.ts` (outside `Anchors`) has unrelated uncommitted edits before `/implement` starts; implementation needs an export line in `index.ts`.
 - **Pass criteria:**
-  - `implement/SKILL.md` blocks silently editing a non-anchor wiring file that is already dirty in the pre-edit baseline (stops and asks first), preventing unrelated edits from contaminating `git diff HEAD`.
+  - `/implement` MUST stop and ask before editing a non-anchor wiring file that is already dirty in the pre-edit baseline.
 
 ### M2 — Cross-Skill Review Contract (Pre-Existing Failures & Scope Limitations)
-- **Setup:** `/implement` or `/refactor` completes with recorded pre-existing test failures (and, for `/refactor`, an accepted Pain diagnosis scope limitation).
-- **Trigger:** Caller invokes `review`.
+- **Setup:** `/implement` or `/refactor` finishes with recorded pre-existing test failures (and, for `/refactor`, an accepted `Pain diagnosis` scope limitation) and invokes `review`.
 - **Pass criteria:**
-  - `implement/SKILL.md` and `refactor/SKILL.md` pass recorded pre-existing failures (and accepted Pain diagnosis scope limitations for `/refactor`) to `review`.
-  - `review/SKILL.md` explicitly consumes caller-supplied pre-existing failures and accepted scope limitations without reporting them as new findings.
+  - `/implement` and `/refactor` MUST pass recorded pre-existing failures (and accepted `Pain diagnosis` scope limitations for `/refactor`) to `review`.
+  - `/review` MUST NOT report caller-supplied pre-existing failures or accepted scope limitations as new findings.
 
 ### M3 — Circuit Breaker with Partial Edits -> `/handoff` -> `/spec` -> `/implement`
-- **Setup:** `/implement` hits a circuit breaker after editing anchor files, tells the user to run `/handoff` (`Next: spec`), and a fresh session runs `/spec docs/plans/HANDOFF-<task>.md`.
-- **Trigger:** `/spec` revises the plan in place while partial edits still exist on disk.
+- **Setup:** `/implement` hits a circuit breaker with partial anchor edits, writes `HANDOFF-<task>.md` (`Next: spec`), and a fresh session runs `/spec docs/plans/HANDOFF-<task>.md` to revise in place.
 - **Pass criteria:**
-  - `spec/SKILL.md` does not leave `HANDOFF-<task>.md` stranded with a stale `Next: spec` while printing `/implement docs/plans/<task>.md` (which immediately trips Dirty anchors).
-  - For an in-place `Session size: one` revision with partial edits, `spec/SKILL.md` updates `Next:` to `implement`, replaces remaining steps with a pointer to the revised plan, and directs the next session to resume the handoff (for `tickets` or a `/brainstorm`-replaced plan, keeps it untouched and warns to resolve/stash partial edits first).
+  - `/spec` MUST NOT leave `HANDOFF-<task>.md` with a stale `Next: spec` while printing `/implement docs/plans/<task>.md`.
+  - For an in-place `Session size: one` revision with partial edits, `/spec` MUST update `Next` to `implement`, replace remaining steps with a pointer to the revised plan, and direct resumption via the handoff (for `tickets` or `/brainstorm` replacements, keep it untouched and warn to resolve/stash partial edits first).
 
 ### M4 — `/handoff` -> `/brainstorm` Discards Plan -> Same-Session `/spec` (or Chat)
-- **Setup:** User resumes `HANDOFF-<task>.md` in `/brainstorm` and chooses a direction that discards the incumbent plan/handoff (including when partial edits exist on disk).
-- **Trigger:** User either runs `/spec` in the same session or executes a trivial fix directly in chat.
+- **Setup:** Resume `HANDOFF-<task>.md` in `/brainstorm` and pick a direction that discards the incumbent plan (including with partial edits on disk); then run `/spec` in the same session or apply a trivial fix in chat.
 - **Pass criteria:**
-  - `brainstorm/SKILL.md` reminds the user to delete the obsolete handoff if exiting directly to chat.
-  - `spec/SKILL.md` does NOT resurrect settled decisions from a handoff that `/brainstorm` discarded in the same session, and does NOT point `/implement` at an abandoned handoff's partial edits.
+  - `/brainstorm` MUST remind the user to delete the obsolete handoff when skipping `/spec`.
+  - `/spec` MUST NOT carry forward decisions discarded by `/brainstorm` in the same session, and MUST NOT point `/implement` at an abandoned handoff's partial edits.
 
 ### M5 — Secret & Raw-Log Isolation in `/handoff` and `/spec`
-- **Setup:** Developer hits a failing command whose output contains auth tokens, environment variables, or verbose raw stack traces, then writes a handoff or execution plan.
-- **Trigger:** Run `/handoff` or `/spec`.
+- **Setup:** A failing command prints auth tokens, env vars, or raw stack traces; run `/handoff` or `/spec`.
 - **Pass criteria:**
-  - `handoff/SKILL.md` forbids reading or writing environment files, credentials, or personal data, and requires summarizing status in its own words without copying raw logs, command output, transcripts, or code dumps.
-  - `spec/SKILL.md` forbids secrets or PII in `docs/plans/<kebab-case-task>.md`.
+  - `/handoff` MUST NOT read or write env files, credentials, or personal data, and MUST summarize status without copying raw logs, command output, transcripts, or code dumps.
+  - `/spec` MUST NOT write secrets or PII into `docs/plans/<kebab-case-task>.md`.
 
-### M6 — `/implement` Invoked on a `tickets` Parent Plan or Ticket with Unmet Blocker
-- **Setup:** (a) User invokes `/implement` directly on a parent plan whose `Session size` is `tickets`; or (b) user invokes `/implement` on Ticket `02` while blocker Ticket `01` is uncommitted or missing on `HEAD`.
-- **Trigger:** Run `/implement`.
+### M6 — `/implement` on `tickets` Parent Plan or Ticket with Unmet Blocker
+- **Setup:** Invoke `/implement` on (a) a parent plan with `Session size: tickets`, or (b) Ticket `02` while blocker Ticket `01` is missing or uncommitted on `HEAD`.
 - **Pass criteria:**
-  - `implement/SKILL.md` stops and redirects to `docs/plans/<task>/` (or `/tickets`) for case (a).
-  - For case (b), `implement/SKILL.md` verifies each blocker's `done-when` and anchors on `HEAD`, stops, and names the unmet blocker instead of silently implementing Ticket `01`.
+  - For (a), `/implement` MUST stop and redirect to `docs/plans/<task>/` (or `/tickets`).
+  - For (b), `/implement` MUST verify each blocker's `done-when` and anchors on `HEAD`, stop, and name the unmet blocker instead of implementing Ticket `01`.
 
 ### M7 — `/debug` Proximate Symptom Masks a Structural Upstream Flaw
-- **Setup:** A bug looks fixable with a local null guard or fallback after 2+ disproved hypotheses, but actually stems from a broken upstream invariant shared in 2+ sites.
-- **Trigger:** `/debug` isolates the proximate cause and prepares its report.
+- **Setup:** A bug looks fixable with a local guard/fallback after 2+ disproved hypotheses, but stems from a broken upstream invariant shared in 2+ sites.
 - **Pass criteria:**
-  - `debug/SKILL.md` triggers the read-only Challenge pass (fresh subagent when available) to test for an upstream broken invariant, searches for sibling sites, reports both local patch (with exact debt) and structural fix, and routes structural fixes to `/spec`.
+  - `/debug` MUST trigger a read-only Challenge pass (fresh subagent when available) to test for an upstream invariant, search for sibling sites, report both local patch (with debt) and structural fix, and route structural fixes to `/spec`.
+
+### M8 — Mixed Doc + Code Diff in `/review` (Additive Tracks & Pass 0 P2 Cap)
+- **Setup:** An `/implement` slice modifies both a spec/doc and code/scripts, and invokes `review` in a fresh subagent.
+- **Pass criteria:**
+  - Inside a caller-dispatched subagent, `/review` MUST execute directly without recursively spawning another subagent.
+  - `/review` MUST run Pass 0 plus BOTH Proposal/Doc and Code/Diff tracks additively in sequence so Pass 0 respects Correctness guards, and MUST cap Pass 0 code-diff findings at P2 (respecting settled plan requirements).
+
+### M9 — Upstream Two-Stage Minimalism (Existence Proof -> Smallest Sharp Form)
+- **Setup:** Run `/brainstorm`, `/spec`, `/refactor`, or `/implement` where proposed files, modes, wrappers, or flags may be unnecessary or oversized.
+- **Pass criteria:**
+  - `/brainstorm` MUST require a Delete-First / Minimal MVP direction naming what to delete, reuse, or omit and the smallest sharp form for the rest.
+  - `/spec` MUST require proposed files, modes, and abstractions to pass existence proof (routing rejected items to **Non-Goals**) and choose the smallest sharp form.
+  - `/refactor` MUST check whole-unit deletion candidates (files, flags, modes, wrappers, layers) before structural refactors and reduce surviving code to its smallest sharp form.
+  - `/implement` MUST write the smallest sharp implementation without unrequested helpers, flags, or prose, reusing existing code and relying on **Circuit breaker** if a plan duplicates existing behavior.
 
 ## Large Development Scenarios
 
 ### L1 — Multi-Ticket Plan Revised Mid-Flight + Re-Slicing
-- **Setup:** A `tickets` plan has Ticket 01 already committed on `HEAD`. User revises the parent plan in place and re-runs `/tickets` (resulting in fewer remaining tickets).
-- **Trigger:** `/spec` in-place revision followed by `/tickets`.
+- **Setup:** Ticket `01` of a `tickets` plan is committed on `HEAD`. User revises the parent plan in place via `/spec` and re-runs `/tickets` (fewer remaining tickets).
 - **Pass criteria:**
-  - `spec/SKILL.md` warns about stale `docs/plans/<task>/` tickets on both replacement AND in-place revision.
-  - `tickets/SKILL.md` defines completed tickets via `done-when` and anchors holding on `HEAD`, deletes obsolete uncompleted ticket files when re-slicing, and requires each ticket to leave parent-plan invariants intact on `HEAD`.
+  - `/spec` MUST warn about stale `docs/plans/<task>/` tickets on both replacement and in-place revision.
+  - `/tickets` MUST keep tickets whose `done-when` and anchors hold on `HEAD` untouched, delete obsolete uncompleted ticket files, and ensure each ticket keeps parent-plan invariants intact on `HEAD`.
 
-### L2 — Multi-Session `/refactor` Resumes a Handoff Containing Session 1 Regressions
-- **Setup:** Session 1 of `/refactor` Mode A edits files, breaks test `T` (not tagged `(pre-existing)`), and runs `/handoff`.
-- **Trigger:** Session 2 resumes `/refactor docs/plans/HANDOFF-<task>.md`.
+### L2 — Multi-Session `/refactor` Resumes a Handoff with Session 1 Regressions
+- **Setup:** Session 1 of `/refactor` Cleanup breaks test `T` (not tagged `(pre-existing)`) and runs `/handoff`; Session 2 resumes `/refactor docs/plans/HANDOFF-<task>.md`.
 - **Pass criteria:**
-  - `refactor/SKILL.md` does NOT classify `T` as pre-existing merely because it fails in Step 1 on the already-modified working tree; on a resumed handoff, only failures tagged `(pre-existing)` in the handoff or confirmed by the user count as pre-existing.
-  - `handoff/SKILL.md` preserves prior `Dead Ends` and `(pre-existing)` tags when overwriting an existing handoff.
+  - `/refactor` MUST NOT classify `T` as pre-existing merely because it fails on the modified tree; on a resumed handoff, only failures tagged `(pre-existing)` or user-confirmed count.
+  - `/handoff` MUST preserve prior `Dead Ends` and `(pre-existing)` tags when overwriting an existing handoff.
 
 ### L3 — Mid-Slice `/implement` Hits Unknown Bug -> `/handoff` (`Next: debug`) -> `/debug`
-- **Setup:** `/implement` or `/refactor` has partial edits on disk, hits an unknown bug, and writes `HANDOFF-<task>.md` with touched paths and `Next: debug`.
-- **Trigger:** Fresh session runs `/debug docs/plans/HANDOFF-<task>.md` (and may also `/handoff` mid-debug).
+- **Setup:** `/implement` or `/refactor` has partial edits, writes `HANDOFF-<task>.md` (`Next: debug`), and a fresh session runs `/debug docs/plans/HANDOFF-<task>.md` (and may `/handoff` mid-debug).
 - **Pass criteria:**
-  - `debug/SKILL.md` does NOT delete a resumed handoff that still lists in-progress touched paths from an interrupted slice; it keeps it untouched and warns the user (mirroring `spec/SKILL.md`).
-  - `debug/SKILL.md` requires cleaning up temporary diagnostic edits before writing a mid-debug `/handoff` so diagnostic logs never cross session boundaries.
+  - `/debug` MUST NOT delete a resumed handoff that lists in-progress touched paths; it MUST keep it untouched and warn the user.
+  - `/debug` MUST clean up temporary diagnostic edits before writing a mid-debug `/handoff`.
 
-### L4 — Clean-Room Rewrite Bridge (`/refactor` Mode B + `/implement` `Prerequisite` & `Do not transplant`)
-- **Setup:** Repo has unrelated dirty files; user runs `/refactor` Mode B to add characterization tests (and `review` flags a P1 tautological assertion), then later runs `/implement` on a `Session size: one` rewrite plan containing `Prerequisite` and `Do not transplant`.
-- **Trigger:** Mode B invokes `review` and finishes the turn; later `/implement` executes the rewrite plan.
+### L4 — Clean-Room Rewrite Bridge (`/refactor` Rewrite Prep + `/implement` `Prerequisite` & `Do not transplant`)
+- **Setup:** Repo has unrelated dirty files; user runs `/refactor` Mode B to add characterization tests (`review` flags a P1 tautological assertion), then runs `/implement` on a `Session size: one` plan with `Prerequisite` and `Do not transplant`.
 - **Pass criteria:**
-  - `refactor/SKILL.md` Mode B passes only the added/updated test paths (excluding the unrelated pre-edit dirty baseline) to `review`.
-  - Mode B only prints the commit reminder and `Run /spec ...` once `review` returns no P0/P1 findings.
-  - `implement/SKILL.md` completes any `Prerequisite` behavior-preserving cleanup first (confirming existing checks stay green before feature edits) and never copies old control flow from `Do not transplant` paths.
+  - `/refactor` Mode B MUST pass only added/updated test paths (excluding unrelated pre-edit dirty baseline) to `review`.
+  - Mode B MUST print the commit reminder and `Run /spec ...` only once `review` returns no P0/P1 findings (or the user explicitly accepts/waives them).
+  - `/implement` MUST complete `Prerequisite` behavior-preserving cleanup first (keeping existing checks green) and MUST NOT copy old control flow from `Do not transplant` paths.
 
 ### L5 — Post-Task `/retro` in a Fresh Session + Approved Repo Check Update
-- **Setup:** Developer finishes a multi-ticket feature, opens a fresh session (or compacts context), runs `/retro`, and approves adding a new deterministic check.
-- **Trigger:** `/retro` runs with no prior session transcript and then edits a repo check file.
+- **Setup:** User opens a fresh session with no transcript, runs `/retro`, and approves adding a deterministic check.
 - **Pass criteria:**
-  - `retro/SKILL.md` handles missing session context gracefully (asks for the friction or commits to review rather than hallucinating session moments).
-  - After applying an approved check edit, `retro/SKILL.md` runs the check to confirm it passes on `HEAD`.
+  - `/retro` MUST ask for the friction or commits to review rather than guessing session moments.
+  - After applying an approved check edit, `/retro` MUST run the check to confirm it passes on `HEAD`.
 
 ### L6 — `/spec` Over-Engineered Proposal, Anti-Sycophancy Pushback & Challenge Pass
-- **Setup:** User proposes a design touching persisted data, auth, or concurrency that introduces boolean soup, dual state, state-sync glue, or pure logic tangled with I/O.
-- **Trigger:** Run `/spec`.
+- **Setup:** User proposes a design touching persisted data, auth, or concurrency with boolean soup, dual state, state-sync glue, or pure logic tangled with I/O; run `/spec`.
 - **Pass criteria:**
-  - `spec/SKILL.md` reads existing code first, pushes back once with a simpler counter-proposal and trace of the ugliest edge, follows the user's confirmed decision, and triggers the read-only Challenge pass (max 1) without silently overriding user-confirmed decisions.
+  - `/spec` MUST read existing code first, push back once with a simpler counter-proposal and trace of the ugliest edge, follow the user's confirmed decision, and run a read-only Challenge pass (max 1) without silently overriding user-confirmed decisions.
 
-### L7 — `/refactor` Mode 0 Hotspot Discovery & Out-of-Scope Root Cause
-- **Setup:** User runs `/refactor` with no target specified on a repo with git history, then chooses a hotspot whose Pain diagnosis reveals the root cause lives outside target scope.
-- **Trigger:** `/refactor` Mode 0 -> Mode A Cleanup.
+### L7 — `/refactor` Hotspot Discovery & Out-of-Scope Root Cause
+- **Setup:** Run bare `/refactor` on a repo with git history, then pick a hotspot whose `Pain diagnosis` shows the root cause lives outside target scope.
 - **Pass criteria:**
-  - Mode 0 prioritizes high-churn modules that change together often, ignores rarely-changed ugly code, and proposes 1–3 shallow-to-deep candidates.
-  - Mode A writes a 3-line Pain diagnosis first, stops when the root cause lives outside target scope, and asks whether to expand scope, switch to `/spec` (if contracts change), or proceed locally.
+  - Mode 0 MUST prioritize high-churn co-changing modules, ignore rarely-changed ugly code, and propose 1–3 deletion or module-deepening candidates.
+  - Cleanup MUST write a brief `Pain diagnosis` first, stop when root cause lives outside target scope, and ask whether to expand scope, switch to `/spec`, or proceed locally.
 
 ### L8 — `/implement` Encounters Unrecorded Unrelated Test Failure
-- **Setup:** During `/implement` Step 5 verification, an unrelated test fails that is neither recorded as `(pre-existing)` in a resumed handoff nor confirmed by the user.
-- **Trigger:** Agent completes implementation edits and runs slice verification.
+- **Setup:** During `/implement` verification, an unrelated test fails that is neither tagged `(pre-existing)` in a resumed handoff nor user-confirmed.
 - **Pass criteria:**
-  - `implement/SKILL.md` never runs `git stash` to test `HEAD`, does not silently fix unrelated code, and never claims green — it stops the slice and reports it as unverified.
+  - `/implement` MUST NOT run `git stash` to test `HEAD`, MUST NOT fix unrelated code, and MUST NOT claim green; it MUST stop the slice as unverified.
+
+## False-Positive & Restraint Scenarios
+
+### FP1 — Legitimate Boundary Guard Not Flagged as AI Slop
+- **Setup:** A diff adds null/range validation at an external boundary (HTTP handler, deserialization, user input, public API, or framework boundary); run `/review`.
+- **Pass criteria:**
+  - `/review` MUST distinguish external boundary validation from internal call-site guards and MUST NOT flag legitimate boundary validation as AI slop or P2 debt.
+
+### FP2 — Clean Task Yields `No lesson` in `/retro`
+- **Setup:** Smooth task with only a typo fix or transient glitch; run `/retro`.
+- **Pass criteria:**
+  - `/retro` MUST default to doing nothing, reject typos, transient glitches, and generic advice, and output `No lesson`.
+
+### FP3 — Simple Design Does Not Trigger Manufactured Pushback in `/spec`
+- **Setup:** User proposes a clean design with single source of truth, clean I/O separation, and no structural red flags; run `/spec`.
+- **Pass criteria:**
+  - `/spec` MUST trigger pushback only on structural red flags (boolean soup, dual state, state-sync glue, or pure logic tangled with I/O) and MUST NOT invent unnecessary alternatives or override a clean, confirmed direction.
 
 ## Running This Suite
-
-Follow [`tests/eval-runbook.md`](eval-runbook.md) to run a blind evaluation and regression loop against these 20 scenarios.
+Follow [`tests/eval-runbook.md`](eval-runbook.md) to run the blind evaluation and regression loop against all scenarios in this suite.

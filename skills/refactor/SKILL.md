@@ -1,46 +1,44 @@
 ---
 name: refactor
-description: Standalone cleanup, optimization, hotspot discovery, or characterization-test prep before a clean-room rewrite, without adding features. Use ONLY when the user invokes /refactor.
+description: Standalone hotspot discovery, cleanup, mechanical rename, benchmarked optimization, or rewrite test prep without adding features. Invoke ONLY via /refactor.
 disable-model-invocation: true
 ---
 
-# Refactor — Cleanup, Optimization, Rewrite Prep
+# Refactor - Cleanup, Optimization, Rewrite Prep
 
 ## Hard Rules
-- Standalone tool only. Do not add features. Do not commit. Do not execute plans or tickets (`/implement`) and do not write `docs/plans/*.md` (`/spec`).
-- If resuming a `docs/plans/HANDOFF-*.md` file, check its recorded branch against `HEAD` (if they differ, stop and name both; do not checkout) and follow its next steps.
-- Read `CODING_STANDARDS.md` at the repo root (when it exists).
-- Once target paths are known and before editing, record `git status --short -uall`; treat dirty paths outside the resumed handoff and user-confirmed target paths as the unrelated pre-edit dirty baseline. If any target path is already dirty (except paths listed in the resumed handoff), stop, list them, and wait for confirmation or cleanup.
+- Standalone only. You MUST NOT add features, commit, execute plans/tickets (`/implement`), or write `docs/plans/*.md` (`/spec`).
+- When resuming `docs/plans/HANDOFF-*.md`, check its recorded branch against `HEAD`. If they differ, you MUST stop, name both branches, and NOT run `git checkout`. Follow its next steps.
+  - Delete a resumed handoff (and name it) once its next steps finish and `review` returns no P0/P1 findings (or the user explicitly accepts/waives all remaining P0/P1 findings on a later turn).
+- Read repo-root `CODING_STANDARDS.md` (if present).
+- Before editing, record `git status --short -uall`. Treat dirty paths outside the resumed handoff and user-confirmed target paths as the unrelated pre-edit dirty baseline. If any target path is already dirty (except handoff-touched paths), you MUST stop, list them, and wait.
 
-## Mode 0 — Target Not Specified
-Inspect `git log --no-merges --format=%h --name-only -n 30` for the area (or current layout if history is short). Prefer modules that change together often; ignore ugly code that rarely changes. Propose 1–3 places where a shallow module can become deep (small interface, cohesive logic, boundary I/O) with payoff and risk, then wait.
+## Mode 0 - Target Not Specified
+Inspect `git log --no-merges --format=%h --name-only -n 30` (or current layout if history is short). Prefer high-churn co-changing modules; ignore rarely-changed ugly code. Check whole-unit deletion candidates (files, flags, modes, wrappers, layers) first, then propose 1-3 deletion or module-deepening candidates with payoff and risk, and wait.
 
-## Mode A — Cleanup, Rename, or Optimization
+## Mode A - Cleanup, Rename, or Optimization
 Sub-mode rules:
-- **Cleanup:** Keeps behavior and removes moving parts or deepens a module. Write a 3-line **Pain diagnosis** first (skip on resumed handoff): why the target is hard to change (wrong data shape, misplaced ownership, hidden coupling, or verbosity).
-  - If the root cause lives outside target scope, stop, report it, and ask whether to expand scope, switch to `/spec` (if contracts change), or proceed locally. Make one structural change at a time, verifying after each, then run `review`.
-- **Mechanical rename:** Keeps behavior and structure. Skip Pain diagnosis; verify once after the batch; run `review`.
-- **Optimization:** Keeps behavior and requires a repeatable baseline measurement in this environment — stop before editing if missing. Skip Pain diagnosis. Repeat the exact measurement after edits; if not better, undo only the optimization edits (never run `git checkout`/`git restore` on already-dirty files), report the numbers, and stop; otherwise run `review`.
+- **Cleanup:** Keep behavior. Check whole-unit deletion candidates (files, flags, modes, wrappers, layers) before structural refactors, and reduce surviving code to its smallest sharp form. Write a 3-line **Pain diagnosis** first (skip on resumed handoff): why change hurts (data shape, ownership, coupling, or verbosity).
+  - If root cause lives outside target scope, you MUST stop, report it, and ask whether to expand scope, switch to `/spec` (if contracts change), or proceed locally. Make one structural edit at a time, verify each, then run `review`.
+- **Mechanical rename:** Keep behavior and structure. Skip Pain diagnosis; verify once; run `review`.
+- **Optimization:** Keep behavior. Require a repeatable baseline measurement - stop before editing if missing. Skip Pain diagnosis. Re-measure after edits; if not better, undo only your optimization edits (you MUST NOT run `git checkout`/`git restore` on already-dirty files), report before/after numbers, and stop without calling `review`; else run `review`.
 
 Steps:
-1. State scope and run existing compile, typecheck, lint, and test commands covering the target (skip only kinds the repo lacks). On a clean start, record already-failing checks without fixing them. If no reliable test covers the target, stop and propose characterization tests; once confirmed, add and verify them first.
-2. Apply edits per sub-mode above and run targeted checks. Only treat a failure as pre-existing if observed on a clean Step 1 start, tagged `(pre-existing)` in a resumed handoff, or confirmed by the user; any other failure stops the refactor.
-3. Run the `review` skill (instruct the subagent to read `review/SKILL.md`) in a fresh subagent when available; otherwise load it in-session (reading `git diff HEAD -- <target-files>` and untracked files, not memory).
-   - Pass all paths from `git status --short -uall` minus the unrelated pre-edit dirty baseline (including any baseline path edited this session), recorded pre-existing failures, and any accepted scope limitation from **Pain diagnosis**.
-4. Do not commit or keep editing after `review` in this turn. On a later turn if the user asks to fix confirmed findings, apply only the confirmed fixes, re-verify, and re-run `review` (passing the confirmed findings being fixed) before committing.
+1. State scope and run existing compile, typecheck, lint, and test commands for the target. On a clean start, record failing checks without fixing them. If no reliable test covers the target, stop and propose characterization tests first.
+2. Apply edits and run targeted checks. Treat a failure as pre-existing ONLY if seen on a clean Step 1 start, tagged `(pre-existing)` in a resumed handoff, or user-confirmed; any other failure MUST stop the refactor.
+3. Run `review` in a fresh subagent (instruct it to read `review/SKILL.md`) when available; else load it in-session reading `git diff HEAD -- <target-files>` and untracked files.
+   - Pass `git status --short -uall` paths minus the unrelated pre-edit dirty baseline (plus any baseline path edited this session), recorded pre-existing failures, and accepted **Pain diagnosis** scope limitations.
+4. You MUST NOT commit or edit after `review` in this turn. On a later turn for confirmed findings, apply only confirmed fixes, re-verify, and re-run `review` (passing confirmed findings) before committing.
 
-Delete a resumed handoff (and name it in the summary) once its next steps are done and `review` returns no P0/P1 findings, on either the initial turn or a follow-up fix turn.
+Report changes, exact verification commands/outcomes, optimization numbers, review results, and remaining debt. Remind the user to review and commit.
 
-Summarize what changed, exact verification commands and outcomes (never claim green without running them), before/after numbers for optimizations, review result, and any debt left in place. Remind the user to review and commit.
-
-## Mode B — Prepare a Clean-Room Rewrite
+## Mode B - Prepare a Clean-Room Rewrite
 1. Confirm before dropping compatibility and ask which legacy quirks to keep.
 2. Add characterization tests for external behavior that must survive and run them against the current implementation to confirm they pass.
-3. Run the `review` skill (instruct the subagent to read `review/SKILL.md`) in a fresh subagent when available, or in-session reading `git diff HEAD -- <test-files>` and untracked test files, to catch tautological assertions.
-   - Pass only the added/updated test paths minus the unrelated pre-edit dirty baseline. Do not edit after `review`, rewrite code, or write a plan this turn.
-   - On a later turn, apply only confirmed fixes, re-run tests, and re-run `review` (passing the confirmed findings being fixed) before committing.
-4. Delete a resumed handoff (and name it in the summary) once its next steps are done and `review` returns no P0/P1 findings (including on a follow-up fix turn).
+3. Run `review` in a fresh subagent (instruct it to read `review/SKILL.md`) when available; else in-session reading `git diff HEAD -- <test-files>` and untracked test files to catch tautological assertions.
+   - Pass only added/updated test paths minus the unrelated pre-edit dirty baseline. You MUST NOT edit after `review`, rewrite code, or write a plan this turn.
+   - On a later turn, apply only confirmed fixes, re-test, and re-run `review` (passing confirmed findings) before committing.
 
-Once `review` returns no P0/P1 findings, remind the user to review and commit the characterization tests. The last line of the reply is:
+Once `review` returns no P0/P1 findings (or the user explicitly accepts/waives remaining P0/P1 findings), remind the user to review and commit the tests. End with:
 
 `Run /spec to write the rewrite plan (list the old implementation paths under Do not transplant and the kept/dropped quirks under Discarded)`

@@ -14,8 +14,21 @@ fail() {
 for skill_file in "$ROOT_DIR"/skills/*/SKILL.md; do
   skill_name="$(basename "$(dirname "$skill_file")")"
 
-  if grep -nE 'git diff([^[:alnum:]_-]|$)' "$skill_file" | grep -qvE 'git diff HEAD'; then
-    fail "$skill_name: bare 'git diff' without HEAD"
+  bare_diff_lines="$(awk '
+    {
+      rest = $0
+      while (match(rest, /git diff([^[:alnum:]_-]|$)/)) {
+        after = substr(rest, RSTART + 8)
+        if (after !~ /^ (HEAD|[^[:space:]`]+[.][.][^[:space:]`]+|--cached|--staged)([[:space:]`.,;:)]|$)/) {
+          printf "L%d ", NR
+          break
+        }
+        rest = after
+      }
+    }
+  ' "$skill_file")"
+  if [ -n "$bare_diff_lines" ]; then
+    fail "$skill_name: bare 'git diff' without HEAD or explicit range: $bare_diff_lines"
   fi
 
   if grep -n 'git status --short' "$skill_file" | grep -qv -- '-uall'; then
