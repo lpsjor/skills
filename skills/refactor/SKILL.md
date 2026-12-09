@@ -18,7 +18,9 @@ Inspect `git log --no-merges --format=%h --name-only -n 30` (or current layout i
 
 ## Mode A - Cleanup, Rename, or Optimization
 Sub-mode rules:
-- **Cleanup:** Keep behavior. Check whole-unit deletion candidates (files, flags, modes, wrappers, layers) before structural refactors, and reduce surviving code to its smallest sharp form. Write a 3-line **Pain diagnosis** first (skip on resumed handoff): why change hurts (data shape, ownership, coupling, or verbosity).
+- **Cleanup:** Keep behavior. Check whole-unit deletion candidates (files, flags, modes, wrappers, layers) before structural refactors. Write a 3-line **Pain diagnosis** first (skip on resumed handoff): why change hurts (data shape, ownership, coupling, or verbosity).
+  - **Delete:** Delete without asking ONLY when provably unused or redundant from code, types, or callers. Before deleting an unexplained live branch, guard, flag, or compatibility shim, check `git blame` or `git log --no-merges -S` (Chesterton's Fence); if it guards a bug/incident or intent is unclear, ask before deleting.
+  - **Simplify:** Reduce moving parts and indirection, not line count: choose clarity over brevity (no code-golf, nested ternaries, or merging distinct domain steps).
   - If root cause lives outside target scope, you MUST stop, report it, and ask whether to expand scope, switch to `/spec` (if contracts change), or proceed locally. Make one structural edit at a time, verify each, then run `review`.
 - **Mechanical rename:** Keep behavior and structure. Skip Pain diagnosis; verify once; run `review`.
 - **Optimization:** Keep behavior. Require a repeatable baseline measurement - stop before editing if missing. Skip Pain diagnosis. Re-measure after edits; if not better, undo only your optimization edits (you MUST NOT run `git checkout`/`git restore` on already-dirty files), report before/after numbers, and stop without calling `review`; else run `review`.

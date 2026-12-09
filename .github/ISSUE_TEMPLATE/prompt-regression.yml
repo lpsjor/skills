@@ -1,0 +1,49 @@
+name: Prompt Regression / Edge Case
+description: Report a scenario where a skill violated a hard rule, missed a bug, or drifted off-scope
+labels: ["regression"]
+body:
+  - type: dropdown
+    id: skill
+    attributes:
+      label: Skill
+      options:
+        - /brainstorm
+        - /spec
+        - /tickets
+        - /implement
+        - /review
+        - /refactor
+        - /debug
+        - /handoff
+        - /retro
+        - Cross-skill / CI
+    validations:
+      required: true
+  - type: input
+    id: agent
+    attributes:
+      label: Agent & Model
+      placeholder: "e.g. Claude Code, Codex, Grok Build, Antigravity"
+    validations:
+      required: true
+  - type: textarea
+    id: scenario
+    attributes:
+      label: Trigger & Setup
+      description: Minimal context needed to reproduce (command invoked, repo state, dirty files, plan/handoff if any).
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected Behavior
+      description: Which rule, stop gate, or pass in SKILL.md should have fired?
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual Behavior
+      description: What did the agent do instead? Paste relevant excerpts (redact secrets/PII).
+    validations:
+      required: true

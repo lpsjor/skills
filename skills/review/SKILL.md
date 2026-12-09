@@ -28,19 +28,20 @@ For code reviews, read callers and immediate upstream producers/callees of chang
 - **P0:** Data corruption, crash, deadlock, security flaw (leaked secrets, authz bypass), provable logic bug, or unaccepted compatibility/persistence break.
 - **P1:** Adverse timing/input failure, resource/subscription leak, missing teardown/cancellation, provable hot-path regression, missed/wrong plan requirement (P0 if P0 impact), missing/tautological test for a critical seam, `[blocking]` `CODING_STANDARDS.md` rule, or fatal proposal premise/incentive flaw.
 - **P2:** Works today, but non-fatal Pass 0 deletion/simplification findings, weak/redundant tests, shallow wrappers, boolean soup, non-breaking dual state, unnecessary complexity, or non-blocking `CODING_STANDARDS.md` rules.
-- **Banned:** Style nitpicks, speculative future-proofing, hypothetical scale worries, tooling-enforced checks (`CODING_STANDARDS.md` rules are not banned), and splitting cohesive logic into single-use helpers.
+- **Banned:** Style nitpicks, speculative future-proofing, hypothetical scale worries, tooling-enforced checks (`CODING_STANDARDS.md` rules are not banned), splitting cohesive logic into single-use helpers, and code-golf that trades clarity for fewer lines.
 - **Trace:** Required for P0/P1 and runtime bugs: `Initial state -> Trigger -> file:line -> Failure` (code), or `Premise/State -> Trigger/Scenario -> Failure` citing doc heading or session claim (proposals/docs). Cite plan heading for missed requirements. You MUST NOT invent a line.
 
 ## Passes
 Run **Pass 0** always, then apply Proposal/Doc and/or Code/Diff tracks additively (mixed targets run both sequentially):
-- **Pass 0 - Necessity & Minimalism (Always):** Check every artifact, mode, layer, file, state variable, branch, helper, or abstraction: (a) *Existence:* what core goal breaks if deleted? List removable items; (b) *Smallest sharp form:* state the shortest direct form for survivors.
-  - Cap Pass 0 findings at **P2** on code diffs (respecting settled plan requirements on caller-supplied diffs) unless a bug or broken invariant warrants P0/P1. You MUST NOT flag guards or budgets required by Correctness.
+- **Pass 0 - Necessity & Minimalism (Always):** Check every artifact, mode, layer, file, state variable, branch, helper, or abstraction: (a) *Existence:* what core goal breaks if deleted? List provably removable items; (b) *Simplify:* reduce moving parts and indirection (clarity over brevity; no code-golf).
+  - Cap Pass 0 findings at **P2** on code diffs (respecting settled plan requirements on caller-supplied diffs) unless a bug or broken invariant warrants P0/P1. You MUST NOT flag Correctness guards/budgets or recommend deleting an unexplained live guard/shim without checking its intent.
 - **Proposal / Doc Track (proposals, plans, docs, session ideas):** Red Team the target - attack hidden assumptions, perverse incentives, 30-day pre-mortem failures, caller misuse, and hidden coupling; offer one simpler counter-framing if the premise is flawed.
 - **Code / Diff Track (code files or git diffs):**
   1. **Correctness & Red Team:** Provable bugs and boundary/misuse attacks across six angles: logic/edge cases, lifecycle/cancellation, concurrency/re-entrancy, hostile inputs/auth/secrets, resource/state integrity, and compatibility/persistence (skip breaks accepted by **Boundaries**).
   2. **Plan:** Check missed requirements, excluded behavior, violated invariants/ownership, and wrong implementation (for tickets with parent plans, scope completeness to ticket **Done when** and check **Invariants & Ownership** and **Data** against the parent plan). Skip if no plan applies.
   3. **Standards:** Violations of `CODING_STANDARDS.md`, cited from that file (skip tooling-enforced rules).
-  4. **Tests & guards:** Flag tautological tests, missing regression tests for critical logic, unexplained assertion edits, and unjustified internal null/range guards, fallback flags, retries, or state-sync glue at non-boundary call sites (not external I/O, deserialization, user input, public API, or framework boundary) as P2 - or P0/P1 with `Trace` if an upstream invariant is broken.
+  4. **Tests & guards:** Flag tautological tests, missing regression tests for critical logic, and unexplained assertion edits.
+     - Validate at boundaries (parse, don't validate) and fail fast internally: flag unjustified internal null/range guards, fallback flags, retries, or state-sync glue at non-boundary call sites (not external I/O, deserialization, user input, public API, or framework boundary) as P2 - or P0/P1 with `Trace` if an upstream invariant is broken.
 
 ## Report
 Silently drop any P0/P1 unsupported by code, plan, or trace. Omit any pass/angle with no concrete `Trace` or deletion/simplification proof; no filler or praise. Confirm applicable tracks ran.

@@ -1,0 +1,25 @@
+name: Skill Improvement
+description: Propose a tighter guardrail, wording simplification, or contract change
+labels: ["enhancement"]
+body:
+  - type: input
+    id: target
+    attributes:
+      label: Target Skill(s)
+      placeholder: "e.g. /review, /implement, scripts/check-skills.sh"
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Concrete Failure Mode
+      description: What real engineering problem or recurring agent mistake does this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Minimal Proposed Change
+      description: Keep within the <= 1,000 words/skill and <= 55 words/line budget. What can be tightened or deleted to make room?
+    validations:
+      required: true

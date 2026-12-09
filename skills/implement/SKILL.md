@@ -25,7 +25,7 @@ disable-model-invocation: true
 1. Read the parent plan (for tickets), anchor code, and repo-root `CODING_STANDARDS.md` (if present). You MUST NOT reopen settled decisions.
 2. For `Session size: one` plans with **Prerequisite**, finish that behavior-preserving cleanup first and verify existing checks stay green.
 3. Follow the test seam. When automated, write a failing test first and confirm it fails as expected. Otherwise run the named verification.
-4. Implement only this slice in its smallest sharp form - no unrequested helpers, flags, or extra prose. Reuse existing code (trip the **Circuit breaker** if the plan duplicates existing behavior). You MUST NOT start another ticket or touch unrelated code.
+4. Implement only this slice with minimal moving parts and indirection (clarity over brevity; no code-golf, unrequested helpers, flags, or extra prose). Reuse existing code (trip the **Circuit breaker** if the plan duplicates existing behavior). You MUST NOT start another ticket or touch unrelated code.
 5. Run slice verification. Treat a failure as pre-existing ONLY if tagged `(pre-existing)` in a resumed handoff or confirmed by the user; record it and do not fix it. Any other failure MUST stop the slice as unverified (you MUST NOT run `git stash` to test `HEAD` or claim green).
 6. Run `review` in a fresh subagent (instruct it to read `review/SKILL.md`) when available; else load it in-session reading `git diff HEAD -- <slice-files>` and untracked slice files.
    - Pass all `git status --short -uall` paths minus the unrelated pre-edit dirty baseline (plus any baseline path edited this session), plan/ticket paths, and recorded pre-existing failures. Leave findings for the user.

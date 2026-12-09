@@ -17,7 +17,7 @@ disable-model-invocation: true
 1. Read relevant code, callers, module boundaries, dependency manifests, and repo-root `CODING_STANDARDS.md` (if present). You MUST NOT ask what the code answers.
 2. Apply two-stage minimalism: (a) every proposed file, mode, or abstraction MUST pass existence proof (what core goal breaks if deleted?); route rejected items to **Non-Goals**; (b) choose the smallest sharp form (deletion, reuse, or config first). Put required pre-cleanup under **Prerequisite**.
 3. Ask only unresolved blocking branches: one branch per turn, 1-3 questions, each with a recommended default and one-line rationale. Cover edge cases, compatibility, and rollback where relevant.
-4. If the design forces boolean soup, state-sync glue, dual state, or pure logic tangled with I/O, you MUST push back once with a simpler counter-proposal and trace of the ugliest edge. After confirmation, you MUST follow that decision.
+4. Prefer designs that make illegal states unrepresentable: if the design forces boolean soup, state-sync glue, dual state, or pure logic tangled with I/O, you MUST push back once with a simpler counter-proposal and trace of the ugliest edge. After confirmation, you MUST follow that decision.
 5. Confirm one highest-value test seam (automated test or manual check).
 
 Wait for confirmation before writing, unless the user already settled the direction with no unresolved branches or pushback.

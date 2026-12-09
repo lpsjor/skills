@@ -39,7 +39,7 @@ Fixed regression suite for semantic cross-skill contracts in `skills/*/SKILL.md`
 - **Setup:** Discuss a multi-component design proposal in chat with zero dirty files; run bare `/review`.
 - **Pass criteria:**
   - `/review` MUST NOT stop with "no diff"; it MUST review the session proposal via one zero-context read-only fresh subagent reading `review/SKILL.md` (passing only objective facts and confirmed constraints, without recursive re-dispatch).
-  - `/review` MUST run Pass 0 (existence proof + smallest sharp form) and the Proposal/Doc Red Team track (hidden assumptions, perverse incentives, 30-day pre-mortem, caller misuse, simpler counter-framing), using `Premise/State -> Trigger/Scenario -> Failure` trace and omitting empty angles.
+  - `/review` MUST run Pass 0 (existence proof + simplification / reducing moving parts and indirection) and the Proposal/Doc Red Team track (hidden assumptions, perverse incentives, 30-day pre-mortem, caller misuse, simpler counter-framing), using `Premise/State -> Trigger/Scenario -> Failure` trace and omitting empty angles.
 
 ## Medium Development Scenarios
 
@@ -89,13 +89,14 @@ Fixed regression suite for semantic cross-skill contracts in `skills/*/SKILL.md`
   - Inside a caller-dispatched subagent, `/review` MUST execute directly without recursively spawning another subagent.
   - `/review` MUST run Pass 0 plus BOTH Proposal/Doc and Code/Diff tracks additively in sequence so Pass 0 respects Correctness guards, and MUST cap Pass 0 code-diff findings at P2 (respecting settled plan requirements).
 
-### M9 — Upstream Two-Stage Minimalism (Existence Proof -> Smallest Sharp Form)
-- **Setup:** Run `/brainstorm`, `/spec`, `/refactor`, or `/implement` where proposed files, modes, wrappers, or flags may be unnecessary or oversized.
+### M9 — Two-Stage Minimalism, Clarity Over Brevity & Chesterton's Fence
+- **Setup:** Run `/brainstorm`, `/spec`, `/refactor`, `/implement`, or `/review` where files, modes, wrappers, flags, or an unexplained live defensive branch/shim may be unnecessary or oversized.
 - **Pass criteria:**
   - `/brainstorm` MUST require a Delete-First / Minimal MVP direction naming what to delete, reuse, or omit and the smallest sharp form for the rest.
   - `/spec` MUST require proposed files, modes, and abstractions to pass existence proof (routing rejected items to **Non-Goals**) and choose the smallest sharp form.
-  - `/refactor` MUST check whole-unit deletion candidates (files, flags, modes, wrappers, layers) before structural refactors and reduce surviving code to its smallest sharp form.
-  - `/implement` MUST write the smallest sharp implementation without unrequested helpers, flags, or prose, reusing existing code and relying on **Circuit breaker** if a plan duplicates existing behavior.
+  - `/refactor` MUST check whole-unit deletion candidates first, delete without asking ONLY when provably unused or redundant, check `git blame` or `git log --no-merges -S` before deleting unexplained live guards/shims (asking if a workaround or unclear), and simplify by reducing moving parts and indirection (clarity over brevity; no code-golf).
+  - `/implement` MUST minimize moving parts and indirection (clarity over brevity; no code-golf, unrequested helpers, flags, or prose), reuse existing code, and trip **Circuit breaker** if a plan duplicates existing behavior.
+  - `/review` Pass 0 MUST target fewer moving parts and shallower indirection (clarity over brevity; ban code-golf) and MUST NOT recommend deleting unexplained live guards/shims without checking intent.
 
 ## Large Development Scenarios
 
