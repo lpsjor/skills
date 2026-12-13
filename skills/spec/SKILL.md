@@ -53,11 +53,12 @@ Fix the plan once if any check fails:
 
 Run a mandatory `review` in a fresh subagent reading `review/SKILL.md`, max 1 round:
 - Note `Review pass: skipped` only if subagents are unavailable.
-- Pass the draft plan, `CODING_STANDARDS.md`, 1-3 accepted constraints, and read-only repo access.
+- Pass the **Payload** in `review/SKILL.md`. Use `constraints: none` when none were accepted.
 - Verify every returned `P1` `Trace` against disk (`confirmed` or `refuted`) before applying or surfacing findings.
 - Fix confirmed `Defects (P1)` directly; apply simplifying `Challenges` that respect user choices.
 - Surface contradicting `Challenges` with **Flaw** / **Instead** / **Skip** without silently overriding user choices.
 
 End with the next command and Gate Ledger:
-- `/tickets docs/plans/<kebab-case-task>.md` or `/implement docs/plans/<kebab-case-task>.md`
+- When **Session size** is `tickets`, the next command is `/tickets docs/plans/<kebab-case-task>.md`.
+- Otherwise the next command is `/implement docs/plans/<kebab-case-task>.md`.
 - `Gates: Premise=<challenged(<what>)|clear> | PriorArt=<named(<lib|algorithm>)|none> | Banned=<rejected|approved|none> | Budget=<printed> | Confirm=<waiting|skipped(<reason>)> | Review=<pending|run(subagent,P1=<n>,P2=<n>)|skipped(<reason>)>`

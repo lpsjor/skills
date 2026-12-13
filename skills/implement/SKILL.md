@@ -42,15 +42,17 @@ disable-model-invocation: true
 6. Run `git status --short -uall`, subtract the pre-edit dirty baseline, and compare remaining paths against **Anchors** plus allowed wiring.
    - Record exact mismatches in `Unplanned additions:`; revert nothing via git.
 7. Run `review` in a fresh subagent reading `review/SKILL.md`; use in-session `review` only when subagents are unavailable.
-   - Paste `git diff HEAD -- <slice-files>` output, untracked slice file contents, plan/ticket paths, pre-existing failures, confirmed prior findings, and **Plan Conformance**.
+   - Pass the **Payload** in `review/SKILL.md`.
    - Verify each returned `P1` `Trace` against disk (`confirmed` or `refuted`), moving refuted items to a brief footnote.
 
 ## Finish
 - You MUST NOT commit or edit after `review` in this turn.
 - On later confirmation, apply only confirmed in-plan fixes, re-verify, and re-run `review` passing confirmed prior findings.
 - Route user-accepted `[vs. plan]` Challenges to in-place `/spec` or `/brainstorm` instead of mutating plan contracts here.
-- Output **Plan Conformance** covering Data, Behavior, Invariants, Test seams, Non-Goals, and one row per Acceptance Example with its test id or manual check:
-  `| Plan item | Satisfied at | Status |` using `done`, `respected`, or `erratum(...)`.
-  followed by `Unplanned additions: none` or the exact unplanned list.
+- Output **Plan Conformance** covering Data, Behavior, Invariants, Test seams, and Non-Goals.
+  - For a plan, add one row per Acceptance Example with its test id or manual check.
+  - For a ticket, add one row for the Acceptance Example id in **Done when**. Omit the row when that id is `none`.
+  - Use `| Plan item | Satisfied at | Status |` with `done`, `respected`, or `erratum(...)`.
+  - Follow with `Unplanned additions: none` or the exact unplanned list.
 - Report changes, verification outcomes, allowed wiring, review results, commit reminder, and:
   `Gates: Blockers=<ok|none> | Dirty=<clean|baseline> | TestFirst=<failed-then-pass(<test-id>)|manual> | Conformance=<printed(errata:N,unplanned:N)> | Review=<run(<subagent|in-session:reason>,P1=<n>,P2=<n>)|skipped(<reason>)>`

@@ -1,6 +1,6 @@
 ---
 name: review
-description: Universal read-only Principal-Engineer audit of proposals, design options, docs, files, or diffs for Defects, Advisory slop, and ranked Challenges. Invoke via /review, review requests, spec, implement, simplify, or debug.
+description: Read-only audit for Defects, Advisory, and Challenges. Invoke via /review, spec, implement, simplify, or debug.
 ---
 
 # Review - Universal Read-Only Audit
@@ -10,14 +10,24 @@ description: Universal read-only Principal-Engineer audit of proposals, design o
 - Inspect actual files and `git diff HEAD` plus untracked task files from disk, never session memory.
 - Empty input is NEVER `LGTM`; ask for a target and stop.
 - **Single-level isolation:** When invoked directly in a parent session, dispatch at most one zero-context read-only fresh subagent reading `review/SKILL.md`.
-  - Pass only objective facts, the decision or question, relevant paths, and confirmed constraints.
+  - Pass the **Payload** only.
   - Inside a subagent, execute directly without re-dispatching; degrade to in-session if subagents are unavailable.
   - Never fan out parallel subagents for large diffs; review the full diff in that single read-only subagent.
 
 ## Scope
+**Payload** only. Omit an empty field. Do not invent a constraint.
+- `paths`: files under review.
+- `diff`: `git diff HEAD -- <paths>`, a snapshot diff, untracked contents, plus any session proposal.
+- `constraints`: accepted breaks, or `none`.
+- `limits`: scope limits, including Pain diagnosis.
+- `prior`: confirmed `P1` traces.
+- `baseline`: pre-edit `git status --short -uall`.
+- `failures`: pre-existing failures.
+- `conformance`: **Plan Conformance**.
+
 Use the first scope that exists:
-1. Caller-supplied list, plus plan/ticket paths, **Plan Conformance**, confirmed prior findings, accepted constraints/breaks, scope limitations, and pre-existing failures.
-   - Run `git status --short -uall` and note extra dirty task paths outside the list.
+1. Caller **Payload**.
+   - Run `git status --short -uall` and note dirty paths outside `paths`.
 2. User-named target: read full files from disk plus `git diff HEAD -- <path>` if dirty, or read the named commit/range diff.
 3. No argument: review the active session proposal, decision, or output plus `git diff HEAD` and untracked task files.
    - Exclude `docs/plans/` unless it is part of the session artifact; stop only when both session artifact and task diff are empty.
@@ -42,7 +52,7 @@ Run all applicable probes from `references/lenses.md` silently; run **Pass 0** a
   2. **Data Shape & Coupling:** Data shape first, illegal states unrepresentable, single source of truth, deep modules, Functional Core.
   3. **Concrete Performance:** Provable `O(N^2)`, N+1, hot-path allocations, redundant I/O, or lock contention (`P1` for severe realistic traps).
   4. **Plan & Standards:** Missed requirements or violated invariants score `P1`.
-     - For tickets, check **Done when**, **Invariants & Ownership**, and **Data** against the parent plan.
+     - For tickets, check **Done when** and **Invariants touched** against the parent **Data** and **Invariants & Ownership**.
      - Check `CODING_STANDARDS.md`: `[blocking]` -> `P1`, others -> `P2`.
   5. **Tests & Guards:** Run mutation probe; tautological or missing critical tests score `P1`; weak assertion edits score `P2`.
      - Validate external/public/framework boundaries without flagging legitimate boundary guards as slop; fail fast internally.

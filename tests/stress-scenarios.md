@@ -38,7 +38,7 @@ Fixed regression suite for semantic cross-skill contracts in `skills/*/SKILL.md`
 ### S6 - Pure Session Proposal `/review` (Zero Git Diff, Pass 0, Red Team & Isolation)
 - **Setup:** Discuss a multi-component design proposal in chat with zero dirty files; run bare `/review`.
 - **Pass criteria:**
-  - `/review` MUST NOT stop with "no diff"; it MUST review the session proposal via one zero-context read-only fresh subagent reading `review/SKILL.md` (passing only objective facts and confirmed constraints, without recursive re-dispatch).
+  - `/review` MUST NOT stop with "no diff"; it MUST review the session proposal via one zero-context read-only fresh subagent reading `review/SKILL.md` (passing the **Payload** in that file, without recursive re-dispatch).
   - `/review` MUST run Pass 0 and the Proposal/Doc track (hidden assumptions, perverse incentives, 30-day pre-mortem, caller misuse, hidden coupling), routing fatal premise flaws to **Defects (`P1`)** with `Premise/State -> Trigger/Scenario -> Failure` trace, routing architectural alternatives to **Challenges**, and omitting empty sections.
 
 ### S7 - `/debug` No-Repro-No-Fix, Origin Fix, Sibling Scan & Instrumentation Cleanup
@@ -50,7 +50,7 @@ Fixed regression suite for semantic cross-skill contracts in `skills/*/SKILL.md`
 ### S8 - In-Session Review Guard & Evidence-Bound Gate Ledgers
 - **Setup:** Run `/implement`, `/simplify`, `/debug`, `/spec`, `/brainstorm`, or `/retro` in an environment where subagent dispatch is available.
 - **Pass criteria:**
-  - `/implement`, `/simplify`, and `/debug` MUST run `review` in a fresh subagent reading `review/SKILL.md` (pasting `git diff HEAD` output and untracked file contents directly into the prompt) and MUST use in-session `review` ONLY when subagents are unavailable.
+  - `/implement`, `/simplify`, and `/debug` MUST run `review` in a fresh subagent reading `review/SKILL.md` (passing the **Payload** in that file) and MUST use in-session `review` ONLY when subagents are unavailable.
   - `/spec` MUST run `review` in a fresh subagent reading `review/SKILL.md` and note `Review pass: skipped` ONLY if subagents are unavailable (never in-session).
   - Every `Gates:` ledger value claiming work MUST carry its evidence token: `Review=run(<subagent|in-session:reason>,P1=<n>,P2=<n>)` (or `Review=run(subagent,P1=<n>,P2=<n>)|skipped(<reason>)` in `/spec`), `TestFirst=failed-then-pass(<test-id>)`, `Fence=checked(<sha|blame-line>)`, `PriorArt=named(<lib|algorithm>)`, `Hypotheses=<confirmed-id>/<N>`, and `Evidence=cited(<N>)`.
 
@@ -124,7 +124,8 @@ Fixed regression suite for semantic cross-skill contracts in `skills/*/SKILL.md`
 - **Pass criteria:**
   - `/spec` Check & Stop MUST fail if any in-goal requirement leaves an observable output, error case, or tie-break unspecified, resolving or asking before finalizing.
   - `/implement` MUST verify before editing that every in-goal output, error case, and boundary tie-break is specified; if ambiguous, it MUST stop with zero code edits and route to in-place `/spec`.
-  - Before `review`, `/implement` MUST re-run `git status --short -uall`, subtract the pre-edit dirty baseline, compare remaining paths against **Anchors** plus allowed wiring, report exact mismatches in `Unplanned additions:`, and map every Acceptance Example 1:1 in **Plan Conformance**.
+  - Before `review`, `/implement` MUST re-run `git status --short -uall`, subtract the pre-edit dirty baseline, compare remaining paths against **Anchors** plus allowed wiring, and report exact mismatches in `Unplanned additions:`.
+  - In **Plan Conformance**, a plan maps every Acceptance Example 1:1. A ticket maps only the Acceptance Example id in **Done when**, and omits that row when the id is `none`.
 
 ### M11 - Doc Deliverable via `/spec` and `/implement`
 - **Setup:** User runs `/spec` and then `/implement` to author or overhaul operational documentation referencing CLI flags and commands.

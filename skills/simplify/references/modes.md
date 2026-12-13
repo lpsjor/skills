@@ -14,14 +14,15 @@ Use these rules when Phase 1 classifies work as `preserving` or targets document
 - Never weaken public-behavior test assertions; if you uncover a real bug, preserve behavior, report it explicitly, and stop.
 
 ## 2. Mechanical Rename (`preserving`)
-- Skip Pain diagnosis; preserve behavior and structure; update all references exhaustively; verify once; run `review`.
+- Skip Pain diagnosis; preserve behavior and structure; update all references exhaustively; verify once.
+- Run `review` only by Phase 2 step 6 in `skills/simplify/SKILL.md`.
 
 ## 3. Optimization (`preserving`)
 - Preserve behavior and skip Pain diagnosis.
 - **Micro or layout tuning:** Require a repeatable baseline measurement before editing.
   - If post-edit numbers fail to improve, undo only your own edits, report before/after numbers, and stop without `review`.
 - **Provable complexity or allocation win:** For provable `O(N^2)->O(N)`, N+1 removal, or hot-path allocation/GC wins:
-  - Report before/after proof, verify tests, and run `review`.
+  - Report before/after proof, verify tests, and run `review` only by Phase 2 step 6 in `skills/simplify/SKILL.md`.
 
 ## 4. Doc Simplification
 - Apply two-stage minimalism to target Markdown: delete zero-value paragraphs and unify duplicated facts.

@@ -20,13 +20,13 @@ disable-model-invocation: true
 1. **Reproduce (`No repro, no fix`):** Capture the exact failing command or write a minimal failing test reproducing the symptom.
    - If unreproducible, state `unreproduced` and add temporary instrumentation to collect runtime evidence.
 2. **Hypothesis & Trace Loop:** List candidate causes, test each with an experiment marked `confirmed` or `refuted`, and trace `Symptom at: file:line` back to `Origin at: file:line`.
-   - For regressions that previously passed, run `git bisect run <repro>` to isolate the introducing commit.
+   - For regressions that previously passed, stay on the current `HEAD` and name the introducing commit with `git log --no-merges`.
 3. **Origin Fix & Sibling Scan:** Apply the smallest clean fix at the origin, following `review/references/slop-catalog.md`.
    - Scan sibling functions and callers for the same defect pattern and fix confirmed siblings in scope.
 4. **Regression Test & Why Missed:** Keep the failing reproduction as a permanent regression test and run full verification.
    - Any new failure MUST stop execution until fixed; explain in one line why existing tests missed it.
 5. **Review:** Run `review` in a fresh subagent reading `review/SKILL.md`; use in-session `review` only when subagents are unavailable.
-   - Paste `git diff HEAD -- <edited-files>` output, untracked file contents, pre-existing failures, and confirmed prior findings.
+   - Pass the **Payload** in `review/SKILL.md`.
    - Verify each returned `P1` `Trace` against disk (`confirmed` or `refuted`), moving refuted items to a brief footnote.
 
 ## Output

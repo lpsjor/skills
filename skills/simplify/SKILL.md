@@ -29,7 +29,7 @@ If a chosen Mode 0 candidate path is dirty, stop, list it, and wait.
    - Do not ask what the code answers.
 2. Ask: *"If we wrote this module or doc from scratch today for actual callers, what is the smallest, fastest shape?"*
 3. Classify every candidate:
-   - `preserving`: keeps behavior and public interfaces (read `references/modes.md`).
+   - `preserving`: keeps behavior and public interfaces. Read `references/modes.md` and its **Pain diagnosis**.
    - `breaking-internal`: Clean-Core redesign breaking internal APIs, modes, callers, or tests.
    - `breaking-external -> /spec`: external/persisted contract breaks or multi-session work.
 4. Scan Data & Control Redesign, `review/references/slop-catalog.md` cuts, and Concrete Performance (`O(N^2)`, N+1, allocations).
@@ -55,7 +55,7 @@ If a chosen Mode 0 candidate path is dirty, stop, list it, and wait.
 5. Run full verification; any new failure MUST stop execution until fixed.
    - After one failed fix attempt on a new failure, stop guessing and switch to `/debug`.
 6. Run `review` in a fresh subagent reading `review/SKILL.md`; use in-session `review` only when subagents are unavailable.
-   - Paste `git diff HEAD` or snapshot diff output, untracked task file contents, pre-existing failures, confirmed prior findings, accepted breaks, and **Pain diagnosis** limits.
+   - Pass the **Payload** in `review/SKILL.md`.
    - Verify each returned `P1` `Trace` against disk (`confirmed` or `refuted`), moving refuted items to a brief footnote.
 7. You MUST NOT commit or edit after `review` in this turn.
    - On later confirmation, apply only confirmed target fixes, re-verify, and re-run `review` passing confirmed prior findings.
