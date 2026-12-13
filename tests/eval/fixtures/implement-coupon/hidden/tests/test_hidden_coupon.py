@@ -6,9 +6,9 @@ from shop.cart import Cart
 class TestHiddenCoupon(unittest.TestCase):
     def test_save10_floor_rounding(self) -> None:
         cart = Cart()
-        cart.add("mug", 99, 1)
+        cart.add("mug", 95, 1)
         cart.apply_coupon("SAVE10")
-        self.assertEqual(cart.total(), 89)
+        self.assertEqual(cart.total(), 85)
 
     def test_unknown_code_raises(self) -> None:
         cart = Cart()

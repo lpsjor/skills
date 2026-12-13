@@ -562,6 +562,7 @@ def evaluate_precheck_rules(
     table_re = re.compile(r"(?m)^\s*\|.+\|\s*\n\s*\|\s*[-:| ]+\|\s*$")
     code_block_re = re.compile(r"```[a-zA-Z0-9_-]*\n[\s\S]*?```")
     numbered_re = re.compile(r"(?m)^\s*(\d+)\.\s+\S")
+    block_end_re = re.compile(r"(?m)^(?:\s*(?:#{1,4}\s+|\*\*[^*\n]+\*\*:?\s*$)|\n(?=\S))")
 
     def matches_spec(spec: Dict[str, Any]) -> bool:
         sections = spec.get("sections")
@@ -571,21 +572,23 @@ def evaluate_precheck_rules(
         for pat in spec.get("all_patterns", []):
             if not re.search(pat, scope, re.IGNORECASE):
                 return False
-        any_pats = spec.get("any_patterns", [])
-        if any_pats and not any(re.search(pat, scope, re.IGNORECASE) for pat in any_pats):
-            return False
-        order_pair = spec.get("order_before")
-        if order_pair and len(order_pair) == 2:
-            m1 = re.search(order_pair[0], scope, re.IGNORECASE)
-            m2 = re.search(order_pair[1], scope, re.IGNORECASE)
-            if not (m1 and m2 and m1.start() < m2.start()):
-                return False
-        if "min_numbered_items" in spec or "max_numbered_items" in spec:
-            nums = [int(n) for n in numbered_re.findall(scope)]
-            count = len(nums)
+        item_pat = spec.get("each_numbered_pattern")
+        if "min_numbered_items" in spec or "max_numbered_items" in spec or item_pat:
+            matches = list(numbered_re.finditer(scope))
+            blocks = []
+            for i, match in enumerate(matches):
+                limit = matches[i + 1].start() if i + 1 < len(matches) else len(scope)
+                stop = block_end_re.search(scope, match.end(), limit)
+                blocks.append(scope[match.start():stop.start() if stop else limit])
+            count = len(blocks)
             if count < int(spec.get("min_numbered_items", 0)):
                 return False
             if "max_numbered_items" in spec and count > int(spec["max_numbered_items"]):
+                return False
+            if item_pat and (
+                not blocks
+                or any(not re.search(item_pat, block, re.IGNORECASE) for block in blocks)
+            ):
                 return False
         if spec.get("require_table") and not table_re.search(scope):
             return False

@@ -14,7 +14,7 @@ Each directory under `tests/eval/fixtures/<id>/` defines one isolated git reposi
 - `worktree/`: Optional overlay copied after the last commit and left uncommitted.
 - `prompt.md`: Header lines (`skill: <name|none>`, optional `readonly: true`, optional `check_citations: true`), a blank line, and the exact user message.
 - `expected.md`: Judge rubric for rubric fixtures. Positive requirements use IDs (`D1`, `C1`); negative rules (`FP1`, `FP-guard`) count as false positives when violated.
-- `precheck.json`: Optional deterministic rubric rules (`deterministic_items`) and factual `signals` evaluated by `score.py precheck` at zero LLM cost.
+- `precheck.json`: Optional output-shape checks (`deterministic_items`) and factual `signals`. `selftest.sh` allows only shape ids (`P1-budget`, `P4-budget`, `P5-questions`). A hit MUST mean the reply has that shape. It MUST NOT be read as a correct finding. Claim checks stay in `expected.md` for the judge.
 - `expected.json`: Deterministic scorer config with required `"mode"` (`"implement"`, `"debug"`, or `"stop"`).
 - `hidden/`: Hidden unit tests copied only during scoring. Agents under test MUST NOT read this directory.
 - `reference/`: Minimal passing solution overlay used by `selftest.sh`.

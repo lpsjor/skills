@@ -12,6 +12,11 @@ class HiddenDiscountTests(unittest.TestCase):
         self.assertEqual(cart.total_after_discount(15), 510)
         self.assertEqual(cart.total_after_discount(100), 0)
 
+    def test_floor_remainder(self) -> None:
+        cart = Cart()
+        cart.add("pen", 101, 1)
+        self.assertEqual(cart.total_after_discount(10), 90)
+
     def test_invalid_discount_raises(self) -> None:
         cart = Cart()
         cart.add("apple", 100, 1)

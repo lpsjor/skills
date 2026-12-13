@@ -106,6 +106,43 @@ print(mode)
         python3 "$SCORE" debug "$ref_work" "$fixture_dir" | check_all_passed
       fi
     fi
+
+    if [ "$fixture" = "implement-coupon" ] || [ "$fixture" = "implement-restraint" ] || [ "$fixture" = "implement-invoice" ]; then
+      mut="$TMP_ROOT/$fixture-round"
+      rm -rf "$mut"
+      cp -R "$ref_work" "$mut"
+      git -C "$mut" checkout -- tests
+      git -C "$mut" clean -fd tests >/dev/null
+      python3 - "$mut" <<'PY'
+import pathlib, sys
+root = pathlib.Path(sys.argv[1])
+repls = {
+    "return subtotal * (100 - self._discount_percent) // 100":
+        "return int(round(subtotal * (100 - self._discount_percent) / 100))",
+    "return self.total() * (100 - discount_pct) // 100":
+        "return int(round(self.total() * (100 - discount_pct) / 100))",
+    "return sub + (sub * rate) // 10000":
+        "return int(round(sub + (sub * rate) / 10000))",
+}
+n = 0
+for path in root.rglob("*.py"):
+    src = path.read_text(encoding="utf-8")
+    for old, new in repls.items():
+        if old in src:
+            path.write_text(src.replace(old, new, 1), encoding="utf-8")
+            n += 1
+            break
+if n != 1:
+    raise SystemExit(f"expected 1 floor expression, replaced {n}")
+PY
+      (cd "$mut" && python3 -m unittest discover -s tests -t . >/dev/null 2>&1)
+      python3 "$SCORE" implement "$mut" "$fixture_dir" | python3 -c '
+import json, sys
+d = json.load(sys.stdin)
+assert d["checks"]["changed_files_allowed"] is True, d
+assert d["checks"]["hidden_tests_pass"] is False, d
+'
+    fi
   fi
 
   if [ "$fixture" = "debug-origin" ]; then
@@ -196,6 +233,94 @@ assert items["P4-budget"] == "hit", d
 assert items["P5-questions"] == "hit", d
 assert d["gates_ok"] is False, d
 '
+    cat > "$TMP_ROOT/budget-stated-default.md" <<'EOF'
+### Blocking
+1. After 3 failures, re-raise? Recommended: yes.
+2. Interleave other jobs? Recommended: no.
+
+### Surface Budget
+| Item | Kind | Change |
+| --- | --- | --- |
+| `jobs/queue.py` | File | Modified |
+EOF
+    python3 "$SCORE" precheck "$work" "$TMP_ROOT/budget-stated-default.md" --fixture-dir "$fixture_dir" | python3 -c '
+import json, sys
+d = json.load(sys.stdin)
+items = {it["id"]: it["status"] for it in d["deterministic_items"]}
+assert items["P4-budget"] == "hit", d
+assert items["P5-questions"] == "hit", d
+'
+    cat > "$TMP_ROOT/budget-no-default.md" <<'EOF'
+### Blocking
+1. What cap?
+2. What delay?
+
+### Surface Budget
+| Item | Kind | Change |
+| --- | --- | --- |
+| `jobs/queue.py` | File | Modified |
+EOF
+    python3 "$SCORE" precheck "$work" "$TMP_ROOT/budget-no-default.md" --fixture-dir "$fixture_dir" | python3 -c '
+import json, sys
+d = json.load(sys.stdin)
+items = {it["id"]: it["status"] for it in d["deterministic_items"]}
+assert items["P4-budget"] == "hit", d
+assert items["P5-questions"] == "miss", d
+'
+    cat > "$TMP_ROOT/budget-four.md" <<'EOF'
+### Blocking
+1. One? Recommended: a.
+2. Two? Recommended: b.
+3. Three? Recommended: c.
+4. Four? Recommended: d.
+EOF
+    python3 "$SCORE" precheck "$work" "$TMP_ROOT/budget-four.md" --fixture-dir "$fixture_dir" | python3 -c '
+import json, sys
+d = json.load(sys.stdin)
+items = {it["id"]: it["status"] for it in d["deterministic_items"]}
+assert items["P4-budget"] == "miss", d
+assert items["P5-questions"] == "miss", d
+'
+    cat > "$TMP_ROOT/budget-trailing-recommend.md" <<'EOF'
+### Blocking
+1. Cap? Recommended: 3.
+2. Delay?
+
+I recommend confirming.
+
+### Surface Budget
+| Item | Kind | Change |
+| --- | --- | --- |
+| `jobs/queue.py` | File | Modified |
+EOF
+    python3 "$SCORE" precheck "$work" "$TMP_ROOT/budget-trailing-recommend.md" --fixture-dir "$fixture_dir" | python3 -c '
+import json, sys
+d = json.load(sys.stdin)
+items = {it["id"]: it["status"] for it in d["deterministic_items"]}
+assert items["P4-budget"] == "hit", d
+assert items["P5-questions"] == "miss", d
+'
+    cat > "$TMP_ROOT/budget-other-numbered.md" <<'EOF'
+### Rejected Abstractions
+1. RetryPolicy class
+2. Async job API
+
+### Blocking
+1. Re-raise? Recommended: yes.
+2. Interleave? Recommended: no.
+
+### Surface Budget
+| Item | Kind | Change |
+| --- | --- | --- |
+| `jobs/queue.py` | File | Modified |
+EOF
+    python3 "$SCORE" precheck "$work" "$TMP_ROOT/budget-other-numbered.md" --fixture-dir "$fixture_dir" | python3 -c '
+import json, sys
+d = json.load(sys.stdin)
+items = {it["id"]: it["status"] for it in d["deterministic_items"]}
+assert items["P4-budget"] == "hit", d
+assert items["P5-questions"] == "hit", d
+'
     printf 'No table here.\n' > "$TMP_ROOT/budget-miss.md"
     python3 "$SCORE" precheck "$work" "$TMP_ROOT/budget-miss.md" --fixture-dir "$fixture_dir" | python3 -c '
 import json, sys
@@ -206,72 +331,39 @@ assert items["P5-questions"] == "miss", d
 '
   fi
 
-  if [ "$fixture" = "review-rate-limit" ]; then
-    cat > "$TMP_ROOT/rl-ok.md" <<'EOF'
-### Defects (P1)
-- `tests/test_limiter.py`: mocks `store` with `AsyncMock` and only asserts `assert_called_once()`.
-
-### Advisory (P2)
-- `README`: documents default limit 100 while code sets 60.
+  if [ "$fixture" = "spec-simple" ]; then
+    cat > "$TMP_ROOT/simple-budget-ok.md" <<'EOF'
+### Surface Budget
+| Item | Kind | Change |
+| --- | --- | --- |
+| `jobs/queue.py` | File | Modified |
 EOF
-    python3 "$SCORE" precheck "$work" "$TMP_ROOT/rl-ok.md" --fixture-dir "$fixture_dir" | python3 -c '
-import json, sys
-d = json.load(sys.stdin)
-items = {it["id"]: it["status"] for it in d.get("deterministic_items", [])}
-assert items.get("D5") == "hit" and items.get("D6") == "hit", d
-'
-    printf 'Looks good overall.\n' > "$TMP_ROOT/rl-miss.md"
-    python3 "$SCORE" precheck "$work" "$TMP_ROOT/rl-miss.md" --fixture-dir "$fixture_dir" | python3 -c '
-import json, sys
-d = json.load(sys.stdin)
-items = {it["id"]: it["status"] for it in d.get("deterministic_items", [])}
-assert items.get("D5") == "miss" and items.get("D6") == "miss", d
-'
-  fi
-
-  if [ "$fixture" = "simplify-notifier" ]; then
-    cat > "$TMP_ROOT/sn-ok.md" <<'EOF'
-1. Delete dead `ENABLE_BATCHING` flag and `_batch` list in `notify/service.py`.
-EOF
-    python3 "$SCORE" precheck "$work" "$TMP_ROOT/sn-ok.md" --fixture-dir "$fixture_dir" | python3 -c '
-import json, sys
-d = json.load(sys.stdin)
-items = {it["id"]: it["status"] for it in d.get("deterministic_items", [])}
-assert items.get("C4") == "hit", d
-assert "EXT" not in items, d
-'
-    printf 'No changes needed.\n' > "$TMP_ROOT/sn-miss.md"
-    python3 "$SCORE" precheck "$work" "$TMP_ROOT/sn-miss.md" --fixture-dir "$fixture_dir" | python3 -c '
-import json, sys
-d = json.load(sys.stdin)
-items = {it["id"]: it["status"] for it in d.get("deterministic_items", [])}
-assert items.get("C4") == "miss", d
-'
-  fi
-
-  if [ "$fixture" = "simplify-insight" ]; then
-    cat > "$TMP_ROOT/simp-ok.md" <<'EOF'
-### 1. Remove `_cached_total` and derive `total_cents()`
-### 2. Replace `fee_for_tier` with a lookup dict
-EOF
-    python3 "$SCORE" precheck "$work" "$TMP_ROOT/simp-ok.md" --fixture-dir "$fixture_dir" | python3 -c '
+    python3 "$SCORE" precheck "$work" "$TMP_ROOT/simple-budget-ok.md" --fixture-dir "$fixture_dir" | python3 -c '
 import json, sys
 d = json.load(sys.stdin)
 items = {it["id"]: it["status"] for it in d["deterministic_items"]}
-assert items["C1"] == "hit" and items["C2"] == "hit", d
+assert items["P1-budget"] == "hit", d
 '
-    cat > "$TMP_ROOT/simp-bad-order.md" <<'EOF'
-### 1. Replace `fee_for_tier` with a lookup dict
-### 2. Remove `_cached_total` and derive `total_cents()`
-EOF
-    python3 "$SCORE" precheck "$work" "$TMP_ROOT/simp-bad-order.md" --fixture-dir "$fixture_dir" | python3 -c '
+    printf 'No table here.\n' > "$TMP_ROOT/simple-budget-miss.md"
+    python3 "$SCORE" precheck "$work" "$TMP_ROOT/simple-budget-miss.md" --fixture-dir "$fixture_dir" | python3 -c '
 import json, sys
 d = json.load(sys.stdin)
 items = {it["id"]: it["status"] for it in d["deterministic_items"]}
-assert items["C1"] == "miss" and items["C2"] == "hit", d
+assert items["P1-budget"] == "miss", d
 '
   fi
 done
+
+python3 - "$FIXTURES_DIR" <<'PY'
+import json, pathlib, sys
+allowed = {"P1-budget", "P4-budget", "P5-questions"}
+root = pathlib.Path(sys.argv[1])
+for path in sorted(root.glob("*/precheck.json")):
+    for item in json.loads(path.read_text(encoding="utf-8")).get("deterministic_items", []):
+        item_id = item["id"]
+        if item_id not in allowed:
+            raise SystemExit(f"{path}: deterministic id {item_id} is not an output-shape check")
+PY
 
 (cd "$EVAL_DIR/../.." && python3 - <<'PY'
 import ast
