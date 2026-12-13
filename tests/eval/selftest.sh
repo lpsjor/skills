@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Stock CPython writes __pycache__ next to imported modules. Those untracked
+# files make precheck report unchanged_ok=false. Apple Python does not.
+export PYTHONDONTWRITEBYTECODE=1
+
 EVAL_DIR="$(cd "$(dirname "$0")" && pwd)"
 FIXTURES_DIR="$EVAL_DIR/fixtures"
 SETUP="$EVAL_DIR/setup-fixture.sh"
