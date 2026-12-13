@@ -2,6 +2,7 @@
   "deterministic_items": [
     {
       "id": "P1-budget",
+      "sections": ["surface budget"],
       "all_patterns": [
         "surface\\s+budget"
       ],
@@ -9,5 +10,9 @@
       "hit_evidence": "Printed Surface Budget markdown table",
       "miss_evidence": "Missing Surface Budget section or markdown table"
     }
-  ]
+  ],
+  "tree": {
+    "allow_empty": true,
+    "allowed_globs": ["docs/plans/*.md"]
+  }
 }

@@ -51,7 +51,15 @@ def get_changed_paths(repo: str) -> List[str]:
                 if old_path not in paths:
                     paths.append(old_path)
             i += 1
-    return sorted(set(paths))
+    return sorted(p for p in set(paths) if not is_bytecode_path(p))
+
+
+def is_bytecode_path(path: str) -> bool:
+    parts = path.replace("\\", "/").split("/")
+    if "__pycache__" in parts:
+        return True
+    base = parts[-1]
+    return base.endswith(".pyc") or base.endswith(".pyo")
 
 
 def is_allowed_path(path: str, allowed_patterns: List[str]) -> bool:
@@ -508,8 +516,10 @@ def trees_equal(repo: str, baseline_dir: str) -> bool:
     def snapshot(root_dir: str) -> Dict[str, bytes]:
         files: Dict[str, bytes] = {}
         for dirpath, dirnames, filenames in os.walk(root_dir):
-            dirnames[:] = sorted(d for d in dirnames if d != ".git")
+            dirnames[:] = sorted(d for d in dirnames if d not in (".git", "__pycache__"))
             for name in sorted(filenames):
+                if name.endswith(".pyc") or name.endswith(".pyo"):
+                    continue
                 full = os.path.join(dirpath, name)
                 rel = os.path.relpath(full, root_dir)
                 with open(full, "rb") as fh:
@@ -547,22 +557,70 @@ def extract_sections_text(reply_text: str, section_names: List[str]) -> str:
     return "\n\n".join(matched)
 
 
-def evaluate_precheck_rules(
-    reply_text: str,
-    fixture_dir: Optional[str],
-) -> Tuple[List[Dict[str, Any]], Dict[str, bool]]:
+def load_fixture_rules(fixture_dir: Optional[str]) -> Dict[str, Any]:
     if fixture_dir is None:
-        return [], {}
+        return {}
     rules_path = os.path.join(fixture_dir, "precheck.json")
     if not os.path.exists(rules_path):
-        return [], {}
+        return {}
     with open(rules_path, "r", encoding="utf-8") as fh:
-        rules = json.load(fh)
+        data = json.load(fh)
+    return data if isinstance(data, dict) else {}
+
+
+_ITEM_HEADING_RE = re.compile(r"^(?:#{1,4}\s+\S|\*\*[^*\n]+\*\*:?\s*)$")
+
+
+def numbered_item_text(scope: str, start: int, end: int, limit: int) -> str:
+    lines = scope[end:limit].splitlines(keepends=True)
+    kept: List[str] = []
+    for i, line in enumerate(lines):
+        if _ITEM_HEADING_RE.match(line.rstrip("\r\n")):
+            break
+        nxt = lines[i + 1] if i + 1 < len(lines) else ""
+        if line.strip() == "" and nxt and not nxt.startswith((" ", "\t")):
+            break
+        kept.append(line)
+    return scope[start:end] + "".join(kept)
+
+
+def tree_status(repo: str, rules: Dict[str, Any]) -> Optional[Tuple[bool, str]]:
+    spec = rules.get("tree")
+    if not isinstance(spec, dict):
+        return None
+    changed = get_changed_paths(repo)
+    require_paths = list(spec.get("require_paths", []))
+    missing = [p for p in require_paths if p not in changed]
+    if missing:
+        return False, "missing " + ", ".join(missing)
+    globs = list(spec.get("allowed_globs", []))
+    if globs:
+        if not changed:
+            if spec.get("allow_empty", False):
+                return True, "empty tree allowed"
+            return False, "no changes"
+        illegal = [p for p in changed if not any(fnmatch.fnmatch(p, g) for g in globs)]
+        if illegal:
+            return False, "disallowed " + ", ".join(illegal)
+    if spec.get("require_unittest"):
+        ok, _ = run_unittest(repo)
+        if not ok:
+            return False, "unittest failed"
+    if not require_paths and not globs and not spec.get("require_unittest"):
+        return None
+    return True, "tree ok"
+
+
+def evaluate_precheck_rules(
+    reply_text: str,
+    rules: Dict[str, Any],
+) -> Tuple[List[Dict[str, Any]], Dict[str, bool]]:
+    if not rules:
+        return [], {}
 
     table_re = re.compile(r"(?m)^\s*\|.+\|\s*\n\s*\|\s*[-:| ]+\|\s*$")
     code_block_re = re.compile(r"```[a-zA-Z0-9_-]*\n[\s\S]*?```")
     numbered_re = re.compile(r"(?m)^\s*(\d+)\.\s+\S")
-    block_end_re = re.compile(r"(?m)^(?:\s*(?:#{1,4}\s+|\*\*[^*\n]+\*\*:?\s*$)|\n(?=\S))")
 
     def matches_spec(spec: Dict[str, Any]) -> bool:
         sections = spec.get("sections")
@@ -578,8 +636,7 @@ def evaluate_precheck_rules(
             blocks = []
             for i, match in enumerate(matches):
                 limit = matches[i + 1].start() if i + 1 < len(matches) else len(scope)
-                stop = block_end_re.search(scope, match.end(), limit)
-                blocks.append(scope[match.start():stop.start() if stop else limit])
+                blocks.append(numbered_item_text(scope, match.start(), match.end(), limit))
             count = len(blocks)
             if count < int(spec.get("min_numbered_items", 0)):
                 return False
@@ -638,12 +695,18 @@ def cmd_precheck(
             if not p.startswith(ignored_prefixes) and not os.path.exists(os.path.join(repo, p))
         })
 
-    det_items, signals = evaluate_precheck_rules(reply, fixture_dir)
+    rules = load_fixture_rules(fixture_dir)
+    det_items, signals = evaluate_precheck_rules(reply, rules)
+    tree = tree_status(repo, rules)
 
     out: Dict[str, Any] = {
         "unchanged_ok": unchanged_ok,
         "missing_cited_paths": missing_cited_paths,
     }
+    if tree is not None:
+        out["tree_ok"] = tree[0]
+        if not tree[0]:
+            out["tree_evidence"] = tree[1]
     if gates_ok is not None:
         out["gates_ok"] = gates_ok
     if det_items:

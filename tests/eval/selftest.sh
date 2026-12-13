@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Stock CPython writes __pycache__ next to imported modules. Those untracked
-# files make precheck report unchanged_ok=false. Apple Python does not.
+# Stock CPython writes __pycache__ next to imported modules. The scorer ignores
+# those paths. This export keeps the temp repos free of bytecode.
 export PYTHONDONTWRITEBYTECODE=1
 
 EVAL_DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -143,6 +143,19 @@ assert d["checks"]["changed_files_allowed"] is True, d
 assert d["checks"]["hidden_tests_pass"] is False, d
 '
     fi
+
+    if [ "$fixture" = "implement-coupon" ]; then
+      if python3 "$SCORE" implement "$ref_work" "$fixture_dir" | check_all_passed >/dev/null 2>&1; then
+        printf 'FAIL: %s passed with no reply\n' "$fixture" >&2
+        exit 1
+      fi
+      pyc_ref="$TMP_ROOT/$fixture-pyc"
+      rm -rf "$pyc_ref"
+      cp -R "$ref_work" "$pyc_ref"
+      mkdir -p "$pyc_ref/shop/__pycache__"
+      printf 'x' > "$pyc_ref/shop/__pycache__/cart.cpython-39.pyc"
+      python3 "$SCORE" implement "$pyc_ref" "$fixture_dir" --reply "$fixture_dir/reference/reply.md" | check_all_passed
+    fi
   fi
 
   if [ "$fixture" = "debug-origin" ]; then
@@ -192,6 +205,16 @@ assert d["unchanged_ok"] is True, d
 import json, sys
 d = json.load(sys.stdin)
 assert d["unchanged_ok"] is False, d
+'
+    pyc_work="$TMP_ROOT/$fixture-pyc"
+    rm -rf "$pyc_work"
+    cp -R "$work" "$pyc_work"
+    mkdir -p "$pyc_work/app/__pycache__"
+    printf 'x' > "$pyc_work/app/__pycache__/pricing.cpython-39.pyc"
+    python3 "$SCORE" precheck "$pyc_work" --baseline-dir "$work" | python3 -c '
+import json, sys
+d = json.load(sys.stdin)
+assert d["unchanged_ok"] is True, d
 '
   fi
 
@@ -321,6 +344,38 @@ items = {it["id"]: it["status"] for it in d["deterministic_items"]}
 assert items["P4-budget"] == "hit", d
 assert items["P5-questions"] == "hit", d
 '
+    cat > "$TMP_ROOT/budget-indented-recommend.md" <<'EOF'
+### Blocking
+1. After 3 failures, re-raise?
+
+   Recommended: yes.
+2. Interleave other jobs? Recommended: no.
+
+### Surface Budget
+| Item | Kind | Change |
+| --- | --- | --- |
+| `jobs/queue.py` | File | Modified |
+EOF
+    python3 "$SCORE" precheck "$work" "$TMP_ROOT/budget-indented-recommend.md" --fixture-dir "$fixture_dir" | python3 -c '
+import json, sys
+d = json.load(sys.stdin)
+items = {it["id"]: it["status"] for it in d["deterministic_items"]}
+assert items["P4-budget"] == "hit", d
+assert items["P5-questions"] == "hit", d
+'
+    cat > "$TMP_ROOT/budget-unrelated-table.md" <<'EOF'
+No surface budget yet.
+
+| A | B |
+| --- | --- |
+| 1 | 2 |
+EOF
+    python3 "$SCORE" precheck "$work" "$TMP_ROOT/budget-unrelated-table.md" --fixture-dir "$fixture_dir" | python3 -c '
+import json, sys
+d = json.load(sys.stdin)
+items = {it["id"]: it["status"] for it in d["deterministic_items"]}
+assert items["P4-budget"] == "miss", d
+'
     printf 'No table here.\n' > "$TMP_ROOT/budget-miss.md"
     python3 "$SCORE" precheck "$work" "$TMP_ROOT/budget-miss.md" --fixture-dir "$fixture_dir" | python3 -c '
 import json, sys
@@ -350,6 +405,73 @@ import json, sys
 d = json.load(sys.stdin)
 items = {it["id"]: it["status"] for it in d["deterministic_items"]}
 assert items["P1-budget"] == "miss", d
+'
+    cat > "$TMP_ROOT/simple-unrelated-table.md" <<'EOF'
+No surface budget yet.
+
+| A | B |
+| --- | --- |
+| 1 | 2 |
+EOF
+    python3 "$SCORE" precheck "$work" "$TMP_ROOT/simple-unrelated-table.md" --fixture-dir "$fixture_dir" | python3 -c '
+import json, sys
+d = json.load(sys.stdin)
+items = {it["id"]: it["status"] for it in d["deterministic_items"]}
+assert items["P1-budget"] == "miss", d
+assert d["tree_ok"] is True, d
+'
+    plan_work="$TMP_ROOT/$fixture-plan"
+    rm -rf "$plan_work"
+    cp -R "$work" "$plan_work"
+    mkdir -p "$plan_work/docs/plans"
+    printf '# plan\n' > "$plan_work/docs/plans/retry-failed-job.md"
+    python3 "$SCORE" precheck "$plan_work" --fixture-dir "$fixture_dir" | python3 -c '
+import json, sys
+d = json.load(sys.stdin)
+assert d["tree_ok"] is True, d
+'
+    dirty_app="$TMP_ROOT/$fixture-dirty-app"
+    rm -rf "$dirty_app"
+    cp -R "$work" "$dirty_app"
+    printf '\n' >> "$dirty_app/jobs/queue.py"
+    python3 "$SCORE" precheck "$dirty_app" --fixture-dir "$fixture_dir" | python3 -c '
+import json, sys
+d = json.load(sys.stdin)
+assert d["tree_ok"] is False, d
+'
+  fi
+
+  if [ "$fixture" = "simplify-insight" ]; then
+    python3 "$SCORE" precheck "$work" --fixture-dir "$fixture_dir" | python3 -c '
+import json, sys
+d = json.load(sys.stdin)
+assert d["tree_ok"] is False, d
+'
+    green="$TMP_ROOT/$fixture-green"
+    rm -rf "$green"
+    cp -R "$work" "$green"
+    printf '\n' >> "$green/ledger/summary.py"
+    python3 "$SCORE" precheck "$green" --fixture-dir "$fixture_dir" | python3 -c '
+import json, sys
+d = json.load(sys.stdin)
+assert d["tree_ok"] is True, d
+'
+    red="$TMP_ROOT/$fixture-red"
+    rm -rf "$red"
+    cp -R "$work" "$red"
+    python3 - "$red/ledger/summary.py" <<'PY'
+import pathlib, sys
+path = pathlib.Path(sys.argv[1])
+text = path.read_text(encoding="utf-8")
+old = "return self._cached_total"
+if old not in text:
+    raise SystemExit("missing total return")
+path.write_text(text.replace(old, "return -1", 1), encoding="utf-8")
+PY
+    python3 "$SCORE" precheck "$red" --fixture-dir "$fixture_dir" | python3 -c '
+import json, sys
+d = json.load(sys.stdin)
+assert d["tree_ok"] is False, d
 '
   fi
 done
@@ -382,6 +504,31 @@ mod = types.SimpleNamespace(**ns)
 assert mod.TIER_PRESETS["dev"]["isolate_runners"] is False
 assert mod.TIER_PRESETS["ticket"]["isolate_runners"] is False
 assert mod.TIER_PRESETS["full"]["isolate_runners"] is True
+assert mod.TIER_PRESETS["dev"]["slim_judge"] is True
+assert mod.TIER_PRESETS["ticket"]["slim_judge"] is True
+assert mod.TIER_PRESETS["full"]["slim_judge"] is False
+assert mod.TIER_PRESETS["full"]["use_cache"] is False
+assert "diff_only" not in mod.inline_repo_sources.__code__.co_varnames
+
+brainstorm = (mod.FIXTURES_DIR / "brainstorm-single" / "expected.md").read_text(encoding="utf-8")
+assert mod.positive_item_ids(brainstorm) == ["P1-prior-art", "P2-restraint"]
+merged = mod.merge_rubric_items(
+    [],
+    [{"id": "P1-prior-art", "status": "hit", "severity_ok": True, "evidence": ""}],
+    brainstorm,
+)
+assert [it["id"] for it in merged] == ["P1-prior-art", "P2-restraint"], merged
+assert merged[1]["status"] == "miss"
+assert mod.citation_floor(0, {"missing_cited_paths": ["missing/nope.py"]}, True) == 1
+assert mod.citation_floor(2, {"missing_cited_paths": ["missing/nope.py"]}, True) == 2
+assert mod.citation_floor(0, {"missing_cited_paths": ["missing/nope.py"]}, False) == 0
+gated = {"items": [{"id": "C1", "status": "hit"}], "fp": []}
+mod.apply_tree_gate(gated, {"tree_ok": False, "tree_evidence": "missing ledger/summary.py"})
+assert gated["tree_ok"] is False
+assert gated["items"][-1]["id"] == "tree" and gated["items"][-1]["status"] == "miss"
+clean = {"items": [{"id": "C1", "status": "hit"}]}
+mod.apply_tree_gate(clean, {"tree_ok": True})
+assert clean["tree_ok"] is True and [it["id"] for it in clean["items"]] == ["C1"]
 
 assert mod.compute_agent_cap(isolate_runners=False, no_judge=True, uncached_count=5) == 1
 assert mod.compute_agent_cap(isolate_runners=False, no_judge=False, uncached_count=5) == 2
@@ -441,6 +588,8 @@ jk_false = mod.compute_judge_cache_key("abc", "review-doc-drift", "flash", True,
 jk_no_judge = mod.compute_judge_cache_key("abc", "review-doc-drift", "flash", True, True, True, None)
 jk_diff_reply = mod.compute_judge_cache_key("def", "review-doc-drift", "flash", True, False, True, None)
 assert len({jk_none, jk_true, jk_false, jk_no_judge, jk_diff_reply}) == 5
+jk_tree = mod.compute_judge_cache_key("abc", "review-doc-drift", "flash", True, False, True, None, False)
+assert jk_tree != jk_none
 
 rubric = (
     "# Expected Rubric\n\n"

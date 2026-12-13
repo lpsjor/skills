@@ -1,0 +1,6 @@
+{
+  "tree": {
+    "require_paths": ["ledger/summary.py"],
+    "require_unittest": true
+  }
+}

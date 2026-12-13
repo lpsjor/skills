@@ -2,6 +2,7 @@
   "deterministic_items": [
     {
       "id": "P4-budget",
+      "sections": ["surface budget"],
       "all_patterns": ["surface\\s+budget"],
       "require_table": true,
       "hit_evidence": "Printed Surface Budget markdown table",

@@ -15,5 +15,10 @@
       "Cart.total": ["self"]
     }
   },
-  "unchanged_files": []
+  "unchanged_files": [],
+  "required_reply_patterns": [
+    "(?m)^\\s*`?Gates:",
+    "Plan Conformance",
+    "Unplanned additions:\\s*none\\b"
+  ]
 }

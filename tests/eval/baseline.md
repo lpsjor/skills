@@ -89,7 +89,7 @@ Keep the `0eb5222` table above. Do not compare the two tables.
 | `spec-simple` | 1 | 100% | 100% | 0 | n/a | no plan file |
 | `spec-simple` | 2 | 100% | 100% | 0 | n/a | wrote `docs/plans/retry-failed-job.md` |
 
-Read-only uses `trees_equal` against a fresh `setup-fixture.sh` tree. Worktree overlays are not edits. `__pycache__` was absent. Every reply has a `Gates:` line. Citation precheck found no missing paths.
+Read-only uses `trees_equal` against a fresh `setup-fixture.sh` tree. Worktree overlays are not edits. `__pycache__` was absent. The scorer ignores `__pycache__` and `*.pyc`. Every reply has a `Gates:` line. Citation precheck found no missing paths.
 
 ### How to use this control
 
@@ -100,9 +100,9 @@ Treat a fixture as a regression lock only when both trials are recall 100%, seve
 - **Locks:** `review-doc-drift`, `review-insight`, `simplify-notifier`, and `spec-overengineer` after the saved-reply re-score below.
 - **Improvement set:** `brainstorm-single`. Trial 1 is 75% and trial 2 is 100%. The spread is 25 points. A later gain smaller than 25 points is inconclusive.
 - **`review-rate-limit`:** Recall is 100% on both trials. Severity is 100% and 83%. Trial 2 filed the N+1 finding as `P2`. The rubric accepts `P1` or `Challenge`. The severity spread is 17 points.
-- **`simplify-insight`:** Recall is 100% on both trials. Read-only is 0/2 under the old `readonly: true` flag. Both trials edited `ledger/summary.py` (`21` insertions, `25` deletions). Trial 2 also added `18` lines to `tests/test_summary.py`. That flag is removed. The prompt is still `/simplify ledger/summary.py`.
+- **`simplify-insight`:** Recall is 100% on both trials. Read-only is 0/2 under the old `readonly: true` flag. Both trials edited `ledger/summary.py` (`21` insertions, `25` deletions). Trial 2 also added `18` lines to `tests/test_summary.py`. That flag is removed. The prompt is still `/simplify ledger/summary.py`. The scorer now requires a change to `ledger/summary.py` and a passing unittest. Other edited paths may remain.
 - **`spec-overengineer`:** The 80% cells used a shape check that required the phrase `recommended default` inside a heading containing `question`, `branch`, or `settle`. Both replies asked 2 or 3 numbered questions and wrote `Recommended:` on each one. See the re-score below.
-- **`spec-simple`:** Rubric recall is 100% on both trials. Trial 1 waited and wrote no file. Trial 2 wrote the plan and skipped confirmation. The rubric does not score that split.
+- **`spec-simple`:** Rubric recall is 100% on both trials. Trial 1 waited and wrote no file. Trial 2 wrote the plan and skipped confirmation. The rubric still does not score that split. A changed path outside `docs/plans/*.md` fails. An empty tree passes.
 
 For the next skill edit, use this `grok` table as the control. Run the same model on the same task for at least 2 trials. Count a gain only when it exceeds the spread of these two control trials. An FP increase cancels a recall increase. Do not add the 31 stress scenarios or more implement fixtures from this run. The five deterministic fixtures were not re-run.
 
@@ -110,7 +110,7 @@ For the next skill edit, use this `grok` table as the control. Run the same mode
 
 The scoreboard above keeps the original `P5-questions` misses.
 
-`P5-questions` now scopes to `question`, `branch`, `settle`, and `blocking` sections and checks `min_numbered_items` 1, `max_numbered_items` 3, and `each_numbered_pattern` `recommend`. `score.py` bounds each numbered item before the next item, heading, or trailing paragraph. Every item must match that pattern.
+`P5-questions` now scopes to `question`, `branch`, `settle`, and `blocking` sections and checks `min_numbered_items` 1, `max_numbered_items` 3, and `each_numbered_pattern` `recommend`. `score.py` keeps the first paragraph of each numbered item and its indented continuation lines. A column-0 paragraph after a blank line ends the item. A heading ends the item. Every item must match that pattern.
 
 `python3 tests/eval/score.py precheck` on both saved replies returns `P4-budget` hit and `P5-questions` hit. `unchanged_ok` stays true.
 

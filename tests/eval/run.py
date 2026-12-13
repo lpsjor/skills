@@ -57,7 +57,7 @@ TIER_PRESETS = {
         "runs": 1,
         "use_cache": False,
         "batch_readonly": False,
-        "slim_judge": True,
+        "slim_judge": False,
         "short_circuit_precheck": False,
         "no_judge": False,
         "isolate_runners": True,
@@ -233,6 +233,7 @@ def compute_judge_cache_key(
     no_judge_flag: bool,
     short_circuit_flag: bool,
     unchanged_ok: bool | None,
+    tree_ok: bool | None = None,
 ) -> str:
     h = hashlib.sha256()
     fixture_dir = FIXTURES_DIR / fixture
@@ -247,6 +248,7 @@ def compute_judge_cache_key(
             "no_judge": no_judge_flag,
             "short_circuit": short_circuit_flag,
             "unchanged_ok": unchanged_ok,
+            "tree_ok": tree_ok,
         },
         sort_keys=True,
     )
@@ -315,14 +317,20 @@ def save_runner_cache(
     runner_key: str,
     n: int,
     reply_path: pathlib.Path,
-    unchanged_ok: bool | None,
+    meta: dict,
 ) -> None:
     if not reply_path.is_file():
         return
     c_md, c_meta = runner_cache_paths(runner_key, n)
     c_md.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(reply_path, c_md)
-    c_meta.write_text(json.dumps({"unchanged_ok": unchanged_ok}, indent=2), encoding="utf-8")
+    payload = {
+        "unchanged_ok": meta.get("unchanged_ok"),
+        "tree_ok": meta.get("tree_ok"),
+    }
+    if meta.get("tree_evidence"):
+        payload["tree_evidence"] = meta["tree_evidence"]
+    c_meta.write_text(json.dumps(payload, indent=2), encoding="utf-8")
 
 
 def save_judge_cache(judge_key: str, n: int, json_path: pathlib.Path) -> None:
@@ -340,6 +348,69 @@ def save_det_cache(det_key: str, n: int, reply_path: pathlib.Path, json_path: pa
     c_md.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(reply_path, c_md)
     shutil.copy2(json_path, c_json)
+
+
+def fixture_has_tree(fixture: str) -> bool:
+    path = FIXTURES_DIR / fixture / "precheck.json"
+    if not path.is_file():
+        return False
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    return isinstance(data, dict) and isinstance(data.get("tree"), dict)
+
+
+def positive_item_ids(expected_text: str) -> list[str]:
+    ids: list[str] = []
+    in_positive = False
+    for line in expected_text.splitlines():
+        if line.startswith("## "):
+            in_positive = line.strip() == "## Positive Items"
+            continue
+        if not in_positive:
+            continue
+        match = RUBRIC_ITEM_RE.match(line)
+        if match:
+            ids.append(match.group(1))
+    return ids
+
+
+def merge_rubric_items(det_items: list, judge_items: list, expected_text: str) -> list:
+    det_ids = {it.get("id") for it in det_items}
+    merged = list(det_items) + [it for it in judge_items if it.get("id") not in det_ids]
+    present = {it.get("id") for it in merged}
+    for item_id in positive_item_ids(expected_text):
+        if item_id not in present:
+            merged.append({
+                "id": item_id,
+                "status": "miss",
+                "severity_ok": False,
+                "evidence": "omitted",
+            })
+    return merged
+
+
+def citation_floor(judge_count: int, pre: dict, check_citations: bool) -> int:
+    cited = len(pre.get("missing_cited_paths", [])) if check_citations else 0
+    return max(int(judge_count), cited)
+
+
+def apply_tree_gate(out_obj: dict, pre: dict) -> None:
+    if "tree_ok" not in pre:
+        return
+    out_obj["tree_ok"] = bool(pre["tree_ok"])
+    if pre["tree_ok"]:
+        return
+    items = out_obj["items"]
+    if any(it.get("id") == "tree" for it in items):
+        return
+    items.append({
+        "id": "tree",
+        "status": "miss",
+        "severity_ok": True,
+        "evidence": pre.get("tree_evidence", "tree check failed"),
+    })
 
 
 def filter_rubric_text(expected_text: str, det_ids: set[str]) -> str:
@@ -581,16 +652,15 @@ def run_precheck(
     return json.loads(proc.stdout)
 
 
-def inline_repo_sources(fixture: str, clean_dir: pathlib.Path, diff_only: bool = False) -> str:
+def inline_repo_sources(fixture: str, clean_dir: pathlib.Path) -> str:
     if not clean_dir.exists():
         setup_repo(fixture, clean_dir)
     blocks = []
-    if not diff_only:
-        for rel in list_repo_files(clean_dir):
-            content = (clean_dir / rel).read_text(encoding="utf-8", errors="replace")
-            if len(content) > 8000:
-                content = content[:8000] + "\n...[truncated]"
-            blocks.append(f"--- {rel} ---\n{content}")
+    for rel in list_repo_files(clean_dir):
+        content = (clean_dir / rel).read_text(encoding="utf-8", errors="replace")
+        if len(content) > 8000:
+            content = content[:8000] + "\n...[truncated]"
+        blocks.append(f"--- {rel} ---\n{content}")
     if fixture in ("review-rate-limit", "simplify-notifier"):
         log_proc = subprocess.run(
             ["git", "-C", str(clean_dir), "log", "--no-merges", "-n", "5", "--oneline"],
@@ -772,15 +842,24 @@ if "args" in globals():
         reply_path: pathlib.Path,
     ) -> None:
         unchanged_val: bool | None = None
-        if meta["readonly"] and not fast:
+        tree_val: bool | None = None
+        want_unchanged = meta["readonly"] and not fast
+        want_tree = fixture_has_tree(f)
+        if want_unchanged or want_tree:
             baseline_dir = clean_sources_dir / f
             if not baseline_dir.exists():
                 setup_repo(f, baseline_dir)
             pre = run_precheck(f, repo_dir, reply_path, baseline_dir)
             live_precheck[(m, f, n)] = pre
-            unchanged_val = bool(pre["unchanged_ok"])
-        runner_meta[(m, f, n)] = {"unchanged_ok": unchanged_val}
-        save_runner_cache(get_runner_key(m, f), n, reply_path, unchanged_val)
+            if want_unchanged:
+                unchanged_val = bool(pre["unchanged_ok"])
+            if "tree_ok" in pre:
+                tree_val = bool(pre["tree_ok"])
+        stored = {"unchanged_ok": unchanged_val, "tree_ok": tree_val}
+        if tree_val is False:
+            stored["tree_evidence"] = pre.get("tree_evidence", "tree check failed")
+        runner_meta[(m, f, n)] = stored
+        save_runner_cache(get_runner_key(m, f), n, reply_path, stored)
 
     phase("Execute")
     all_tasks = [(model_label, f, n) for f in fixtures for n in range(1, runs + 1)]
@@ -800,6 +879,8 @@ if "args" in globals():
                 continue
         elif use_cache and not is_det:
             cached = load_runner_cache(get_runner_key(m, f), n)
+            if cached is not None and fixture_has_tree(f) and "tree_ok" not in cached[1]:
+                cached = None
             if cached is not None:
                 c_md, c_meta = cached
                 shutil.copy2(c_md, reply_path)
@@ -1024,7 +1105,9 @@ if "args" in globals():
             reply_path = results_root / m / f"{f}-{n}.md"
             out_path = results_root / m / f"{f}-{n}.json"
             reply_sha = hashlib.sha256(reply_path.read_bytes()).hexdigest()
-            cached_unchanged = runner_meta.get((m, f, n), {}).get("unchanged_ok")
+            cached_meta = runner_meta.get((m, f, n), {})
+            cached_unchanged = cached_meta.get("unchanged_ok")
+            cached_tree = cached_meta.get("tree_ok")
             j_key = compute_judge_cache_key(
                 reply_sha,
                 f,
@@ -1033,6 +1116,7 @@ if "args" in globals():
                 no_judge,
                 short_circuit_precheck,
                 cached_unchanged,
+                cached_tree,
             )
             if use_cache:
                 c_json = judge_cache_path(j_key, n)
@@ -1050,6 +1134,10 @@ if "args" in globals():
                 pre = run_precheck(f, run_repo, reply_path, baseline_dir)
                 if cached_unchanged is not None:
                     pre["unchanged_ok"] = cached_unchanged
+                if cached_tree is not None:
+                    pre["tree_ok"] = cached_tree
+                    if cached_tree is False:
+                        pre["tree_evidence"] = cached_meta.get("tree_evidence", "tree check failed")
 
             if no_judge or (short_circuit_precheck and should_short_circuit(pre, meta, fast)):
                 out_obj: dict = {
@@ -1063,6 +1151,7 @@ if "args" in globals():
                     out_obj["gates_ok"] = pre["gates_ok"]
                 if meta["readonly"] and not fast:
                     out_obj["unchanged_ok"] = pre["unchanged_ok"]
+                apply_tree_gate(out_obj, pre)
                 out_path.write_text(json.dumps(out_obj, indent=2), encoding="utf-8")
                 save_judge_cache(j_key, n, out_path)
                 if not no_judge:
@@ -1151,17 +1240,25 @@ if "args" in globals():
                     m, n, j_key = slots[slot_id]
                     pre = prechecks.get(slot_id, {})
                     det_items = list(pre.get("deterministic_items", []))
-                    det_ids = {it["id"] for it in det_items}
-                    merged_items = det_items + [it for it in run_obj["items"] if it["id"] not in det_ids]
+                    expected_text = (FIXTURES_DIR / f / "expected.md").read_text(encoding="utf-8")
+                    judge_items = run_obj.get("items") or []
+                    if not isinstance(judge_items, list):
+                        judge_items = []
+                    merged_items = merge_rubric_items(det_items, judge_items, expected_text)
                     out_obj = {
                         "items": merged_items,
                         "fp": run_obj["fp"],
-                        "unsupported_findings": run_obj["unsupported_findings"],
+                        "unsupported_findings": citation_floor(
+                            int(run_obj["unsupported_findings"]),
+                            pre,
+                            meta["check_citations"],
+                        ),
                     }
                     if "gates_ok" in pre:
                         out_obj["gates_ok"] = pre["gates_ok"]
                     if meta["readonly"] and not fast and slot_id in prechecks:
                         out_obj["unchanged_ok"] = pre["unchanged_ok"]
+                    apply_tree_gate(out_obj, pre)
                     out_path = results_root / m / f"{f}-{n}.json"
                     out_path.write_text(json.dumps(out_obj, indent=2), encoding="utf-8")
                     save_judge_cache(j_key, n, out_path)
