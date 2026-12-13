@@ -6,7 +6,7 @@ body:
     id: target
     attributes:
       label: Target Skill(s)
-      placeholder: "e.g. /review, /implement, scripts/check-skills.sh"
+      placeholder: "e.g. /review, /implement, tests/check-skills.sh"
     validations:
       required: true
   - type: textarea

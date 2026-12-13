@@ -5,5 +5,5 @@
 - You MUST apply two-stage minimalism to every skill and doc edit: (1) prove existence (delete anything whose removal breaks no core goal) and (2) use the smallest sharp form.
 
 ## Verification
-- After editing `skills/*/SKILL.md`, `scripts/check-skills.sh`, or `README.md`, you MUST run `bash scripts/check-skills.sh` and confirm zero failures (`<= 1000` words/skill, `<= 55` words/line).
+- After editing `skills/*/SKILL.md`, `tests/check-skills.sh`, or `README.md`, you MUST run `bash tests/check-skills.sh` and confirm zero failures.
 - For semantic contract changes, you SHOULD run `tests/eval-runbook.md` against `tests/stress-scenarios.md` using working-tree `skills/*/SKILL.md` files directly (never globally installed copies).

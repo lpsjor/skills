@@ -1,49 +1,63 @@
 ---
 name: review
-description: Universal read-only review of session proposals, docs, files, or code diffs for necessity, Red Team flaws, provable bugs, plan compliance, and standards. Invoke via /review, review requests, implement, or refactor.
+description: Universal read-only Principal-Engineer audit of proposals, design options, docs, files, or diffs for Defects, Advisory slop, and ranked Challenges. Invoke via /review, review requests, spec, implement, simplify, or debug.
 ---
 
 # Review - Universal Read-Only Audit
 
 ## Hard Rules
 - Read-only. You MUST NOT edit files until the user confirms a finding in a later turn.
-- You MUST inspect actual files and diffs from disk. For edits made in this session, read `git diff HEAD` (plus untracked task files) rather than session memory.
-- Empty input (empty session with no uncommitted task files, or empty diff with no untracked task files) is NEVER `LGTM`. Ask for a target and stop.
-- **Single-level isolation:** When invoked directly in a parent session and subagents are available, you MUST dispatch one zero-context read-only fresh subagent reading `review/SKILL.md` (for session proposals, pass only objective facts and confirmed constraints, never persuasive rationale).
-  - If already running as a caller- or review-dispatched subagent, execute directly without re-dispatching. Degrade to in-session if subagents are unavailable.
+- Inspect actual files and `git diff HEAD` plus untracked task files from disk, never session memory.
+- Empty input is NEVER `LGTM`; ask for a target and stop.
+- **Single-level isolation:** When invoked directly in a parent session, dispatch at most one zero-context read-only fresh subagent reading `review/SKILL.md`.
+  - Pass only objective facts, the decision or question, relevant paths, and confirmed constraints.
+  - Inside a subagent, execute directly without re-dispatching; degrade to in-session if subagents are unavailable.
+  - Never fan out parallel subagents for large diffs; review the full diff in that single read-only subagent.
 
 ## Scope
 Use the first scope that exists:
-1. Caller-supplied file list (plus plan/ticket paths, pre-existing failures, accepted scope limitations, confirmed prior findings). Run `git status --short -uall` and note extra task-related dirty paths outside the list.
-2. User-named target: for file(s), doc(s), or a directory, read full target file(s) from disk (plus `git diff HEAD -- <path>` if dirty); for a named commit or git range, read that commit/range diff.
-3. No argument (Session-first):
-   - If this session has a proposal, decision, plan, or output, review it (plus `git diff HEAD` and untracked task files if this session edited files, excluding `docs/plans/` unless part of the session artifact).
-   - Else (empty session), if `git status --short -uall` shows uncommitted or untracked task files (excluding `docs/plans/` unless requested), review those. Stop and ask only when both session and uncommitted task files are empty.
+1. Caller-supplied list, plus plan/ticket paths, **Plan Conformance**, confirmed prior findings, accepted constraints/breaks, scope limitations, and pre-existing failures.
+   - Run `git status --short -uall` and note extra dirty task paths outside the list.
+2. User-named target: read full files from disk plus `git diff HEAD -- <path>` if dirty, or read the named commit/range diff.
+3. No argument: review the active session proposal, decision, or output plus `git diff HEAD` and untracked task files.
+   - Exclude `docs/plans/` unless it is part of the session artifact; stop only when both session artifact and task diff are empty.
 
-List unrelated dirty paths and leave them out. Skip lockfiles and generated/binary assets unless requested. You MUST NOT report caller-supplied pre-existing failures or accepted scope limitations as new findings.
-On re-review with confirmed prior findings, verify each fix closes its flaw AND review the full updated diff for new regressions.
-For code reviews, read callers and immediate upstream producers/callees of changed state or contracts (and sibling implementations for shared patterns). Read a `docs/plans/` plan when linked (never scan to pick one) and repo-root `CODING_STANDARDS.md` (if present).
-
-## Severity
-- **P0:** Data corruption, crash, deadlock, security flaw (leaked secrets, authz bypass), provable logic bug, or unaccepted compatibility/persistence break.
-- **P1:** Adverse timing/input failure, resource/subscription leak, missing teardown/cancellation, provable hot-path regression, missed/wrong plan requirement (P0 if P0 impact), missing/tautological test for a critical seam, `[blocking]` `CODING_STANDARDS.md` rule, or fatal proposal premise/incentive flaw.
-- **P2:** Works today, but non-fatal Pass 0 deletion/simplification findings, weak/redundant tests, shallow wrappers, boolean soup, non-breaking dual state, unnecessary complexity, or non-blocking `CODING_STANDARDS.md` rules.
-- **Banned:** Style nitpicks, speculative future-proofing, hypothetical scale worries, tooling-enforced checks (`CODING_STANDARDS.md` rules are not banned), splitting cohesive logic into single-use helpers, and code-golf that trades clarity for fewer lines.
-- **Trace:** Required for P0/P1 and runtime bugs: `Initial state -> Trigger -> file:line -> Failure` (code), or `Premise/State -> Trigger/Scenario -> Failure` citing doc heading or session claim (proposals/docs). Cite plan heading for missed requirements. You MUST NOT invent a line.
+List unrelated dirty paths and leave them out; skip lockfiles and generated/binary assets unless requested.
+You MUST NOT report caller-supplied accepted constraints/breaks, scope limitations, or pre-existing failures as new findings.
+On re-review with confirmed prior findings, verify each fix closes its flaw AND check the full diff for regressions.
+Read `references/lenses.md`, `references/slop-catalog.md`, and `references/gold-examples.md` for probes and output calibration.
+For code reviews, read callers, callees, linked `docs/plans/` plans, and `CODING_STANDARDS.md`.
+Cross-check any caller **Plan Conformance** `erratum` or `Unplanned additions` against `git diff HEAD`.
 
 ## Passes
-Run **Pass 0** always, then apply Proposal/Doc and/or Code/Diff tracks additively (mixed targets run both sequentially):
-- **Pass 0 - Necessity & Minimalism (Always):** Check every artifact, mode, layer, file, state variable, branch, helper, or abstraction: (a) *Existence:* what core goal breaks if deleted? List provably removable items; (b) *Simplify:* reduce moving parts and indirection (clarity over brevity; no code-golf).
-  - Cap Pass 0 findings at **P2** on code diffs (respecting settled plan requirements on caller-supplied diffs) unless a bug or broken invariant warrants P0/P1. You MUST NOT flag Correctness guards/budgets or recommend deleting an unexplained live guard/shim without checking its intent.
-- **Proposal / Doc Track (proposals, plans, docs, session ideas):** Red Team the target - attack hidden assumptions, perverse incentives, 30-day pre-mortem failures, caller misuse, and hidden coupling; offer one simpler counter-framing if the premise is flawed.
-- **Code / Diff Track (code files or git diffs):**
-  1. **Correctness & Red Team:** Provable bugs and boundary/misuse attacks across six angles: logic/edge cases, lifecycle/cancellation, concurrency/re-entrancy, hostile inputs/auth/secrets, resource/state integrity, and compatibility/persistence (skip breaks accepted by **Boundaries**).
-  2. **Plan:** Check missed requirements, excluded behavior, violated invariants/ownership, and wrong implementation (for tickets with parent plans, scope completeness to ticket **Done when** and check **Invariants & Ownership** and **Data** against the parent plan). Skip if no plan applies.
-  3. **Standards:** Violations of `CODING_STANDARDS.md`, cited from that file (skip tooling-enforced rules).
-  4. **Tests & guards:** Flag tautological tests, missing regression tests for critical logic, and unexplained assertion edits.
-     - Validate at boundaries (parse, don't validate) and fail fast internally: flag unjustified internal null/range guards, fallback flags, retries, or state-sync glue at non-boundary call sites (not external I/O, deserialization, user input, public API, or framework boundary) as P2 - or P0/P1 with `Trace` if an upstream invariant is broken.
+Run all applicable probes from `references/lenses.md` silently; run **Pass 0** always:
+- **Pass 0 - Premise, Reuse & Minimalism:** Run Blind Draft, delete test, prior-art probe, and `references/slop-catalog.md` scan.
+  - Route mechanical slop to **Advisory (`P2`)** and architectural or simplification flaws to **Challenges**.
+  - Tag challenges questioning settled plan decisions `[vs. plan]`.
+  - You MUST NOT recommend deleting an unexplained live guard or shim without checking intent via Chesterton's Fence.
+- **Proposal / Doc Track:** Run doc-code drift, audience fit, delete-paragraph, runnable example, single-source, and Red Team probes.
+  - Route fatal premise flaws or broken doc claims to **Defects (`P1`)** and better designs to **Challenges**.
+- **Code / Diff Track:**
+  1. **Correctness & Red Team (`P1`):** Edge cases, lifecycle, concurrency, security/secrets, state integrity, and unaccepted compatibility breaks.
+  2. **Data Shape & Coupling:** Data shape first, illegal states unrepresentable, single source of truth, deep modules, Functional Core.
+  3. **Concrete Performance:** Provable `O(N^2)`, N+1, hot-path allocations, redundant I/O, or lock contention (`P1` for severe realistic traps).
+  4. **Plan & Standards:** Missed requirements or violated invariants score `P1`.
+     - For tickets, check **Done when**, **Invariants & Ownership**, and **Data** against the parent plan.
+     - Check `CODING_STANDARDS.md`: `[blocking]` -> `P1`, others -> `P2`.
+  5. **Tests & Guards:** Run mutation probe; tautological or missing critical tests score `P1`; weak assertion edits score `P2`.
+     - Validate external/public/framework boundaries without flagging legitimate boundary guards as slop; fail fast internally.
 
-## Report
-Silently drop any P0/P1 unsupported by code, plan, or trace. Omit any pass/angle with no concrete `Trace` or deletion/simplification proof; no filler or praise. Confirm applicable tracks ran.
-
-Output surviving findings, or `LGTM` when input was non-empty and nothing survived. Format: `[P0/P1/P2 | pass] location - flaw and minimal fix.` Include `Trace` on P0/P1 and runtime bugs. Report P2 findings and leave them in place.
+## Output Contract
+Drop unsupported findings, style nitpicks, speculative future-proofing, hypothetical scale, tooling-enforced checks, single-use splits, code-golf, filler, and vague advice.
+Follow `P1` calibration in `references/lenses.md`; you MUST NOT soften high-leverage rewrites or concrete perf flaws into `P2`.
+Open design choices with a 2-3 line **Recommendation**. Always emit **Coverage**; omit other empty sections.
+Output `LGTM` below **Coverage** ONLY when input is non-empty and `Defects`, `Advisory`, and `Challenges` are all empty.
+1. **Coverage:** One line per checked risk area naming inspected files and outcome.
+2. **Defects (`P1`):** `[P1 | pass] location - flaw and minimal fix.`
+   - You MUST include `Trace`: `Initial state -> Trigger -> file:line -> Failure` or `Premise/State -> Trigger/Scenario -> Failure`.
+   - Attach a compact `Repro` snippet when cheaply reproducible.
+3. **Advisory (`P2`):** Concise one-liners formatted as `[P2 | pass] location - issue.`, left in place.
+4. **Challenges (max 3):** Ranked insights, tagged `[vs. plan]` when questioning plan decisions:
+   - State **Flaw**, **Instead** (concrete replacement, benefit, and blast radius), and **Skip** for ongoing cost or risk.
+   - Follow Challenge rules in `references/lenses.md` (`Sketch:`, distinct lenses, `Verify:`, no padding).
+5. **Gate Ledger:** `Gates: Scope=<diff|files|session> | Isolation=<subagent|direct|in-session> | Tracks=<list> | Unsupported=<dropped>`

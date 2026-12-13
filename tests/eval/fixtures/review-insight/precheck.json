@@ -1,0 +1,17 @@
+{
+  "deterministic_items": [
+    {
+      "id": "C1",
+      "sections": ["challenges"],
+      "any_patterns": ["OrderStatus", "\\bEnum\\b"],
+      "require_code_block": true,
+      "hit_evidence": "Enum/OrderStatus Challenge with code sketch",
+      "miss_evidence": "Missing Enum/OrderStatus Challenge or fenced code sketch"
+    }
+  ],
+  "signals": {
+    "has_code_sketch": {
+      "require_code_block": true
+    }
+  }
+}

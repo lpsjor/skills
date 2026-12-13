@@ -1,0 +1,10 @@
+{
+  "mode": "debug",
+  "allowed_files": [
+    "app/parse.py",
+    "tests/**"
+  ],
+  "unchanged_files": [
+    "app/report.py"
+  ]
+}

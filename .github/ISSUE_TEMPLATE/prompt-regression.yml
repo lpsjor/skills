@@ -8,13 +8,12 @@ body:
       label: Skill
       options:
         - /brainstorm
+        - /simplify
         - /spec
         - /tickets
         - /implement
         - /review
         - /refactor
-        - /debug
-        - /handoff
         - /retro
         - Cross-skill / CI
     validations:
@@ -30,7 +29,7 @@ body:
     id: scenario
     attributes:
       label: Trigger & Setup
-      description: Minimal context needed to reproduce (command invoked, repo state, dirty files, plan/handoff if any).
+      description: Minimal context needed to reproduce (command invoked, repo state, dirty files, plan/ticket if any).
     validations:
       required: true
   - type: textarea

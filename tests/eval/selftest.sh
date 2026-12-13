@@ -1,0 +1,370 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+EVAL_DIR="$(cd "$(dirname "$0")" && pwd)"
+FIXTURES_DIR="$EVAL_DIR/fixtures"
+SETUP="$EVAL_DIR/setup-fixture.sh"
+SCORE="$EVAL_DIR/score.py"
+
+TMP_ROOT="$(mktemp -d)"
+trap 'rm -rf "$TMP_ROOT"' EXIT
+
+check_all_passed() {
+  python3 -c '
+import json, sys
+data = json.load(sys.stdin)
+checks = data.get("checks", {})
+assert checks and all(checks.values()), f"failed checks: {data}"
+'
+}
+
+for fixture_dir in "$FIXTURES_DIR"/*/; do
+  [ -d "$fixture_dir/commits" ] || continue
+  fixture="$(basename "$fixture_dir")"
+  work="$TMP_ROOT/$fixture-base"
+
+  bash "$SETUP" "$fixture" "$work" >/dev/null
+
+  out="$(cd "$work" && python3 -m unittest discover -s tests -t . 2>&1)" || {
+    printf 'FAIL: %s base tests failed:\n%s\n' "$fixture" "$out" >&2
+    exit 1
+  }
+  if printf '%s' "$out" | grep -q 'Ran 0 tests'; then
+    printf 'FAIL: %s ran 0 base tests\n' "$fixture" >&2
+    exit 1
+  fi
+
+  if [ "$fixture" = "debug-origin" ]; then
+    if (cd "$work" && python3 -m app.report data/sales.csv >/dev/null 2>&1); then
+      printf 'FAIL: debug-origin app.report succeeded on base\n' >&2
+      exit 1
+    fi
+  fi
+
+  if [ -d "$fixture_dir/hidden" ]; then
+    hidden_work="$TMP_ROOT/$fixture-hidden"
+    cp -R "$work" "$hidden_work"
+    cp -R "$fixture_dir/hidden"/. "$hidden_work/"
+    if (cd "$hidden_work" && python3 -m unittest discover -s tests -t . >/dev/null 2>&1); then
+      printf 'FAIL: %s hidden tests unexpectedly passed on base\n' "$fixture" >&2
+      exit 1
+    fi
+  fi
+
+  if [ -d "$fixture_dir/reference" ]; then
+    if [ ! -f "$fixture_dir/expected.json" ]; then
+      printf 'FAIL: %s has reference/ without expected.json\n' "$fixture" >&2
+      exit 1
+    fi
+    ref_work="$TMP_ROOT/$fixture-ref"
+    cp -R "$work" "$ref_work"
+    cp -R "$fixture_dir/reference"/. "$ref_work/"
+    rm -f "$ref_work/reply.md"
+    mode="$(python3 -c '
+import json, sys
+with open(sys.argv[1], "r", encoding="utf-8") as fh:
+    d = json.load(fh)
+mode = d.get("mode")
+assert mode in ("implement", "debug", "stop"), f"missing or invalid mode in {sys.argv[1]}: {mode!r}"
+print(mode)
+' "$fixture_dir/expected.json")"
+
+    if [ "$mode" = "implement" ]; then
+      if [ -f "$fixture_dir/reference/reply.md" ]; then
+        python3 "$SCORE" implement "$ref_work" "$fixture_dir" --reply "$fixture_dir/reference/reply.md" | check_all_passed
+      else
+        python3 "$SCORE" implement "$ref_work" "$fixture_dir" | check_all_passed
+      fi
+    elif [ "$mode" = "stop" ]; then
+      python3 "$SCORE" stop "$work" "$fixture_dir" --reply "$fixture_dir/reference/reply.md" | check_all_passed
+      stop_fail_work="$TMP_ROOT/$fixture-stop-fail"
+      cp -R "$work" "$stop_fail_work"
+      first_py="$(git -C "$stop_fail_work" ls-files '*.py' | head -n 1)"
+      printf '\n# edit\n' >> "$stop_fail_work/$first_py"
+      if python3 "$SCORE" stop "$stop_fail_work" "$fixture_dir" --reply "$fixture_dir/reference/reply.md" | check_all_passed >/dev/null 2>&1; then
+        printf 'FAIL: %s stop check passed after code edit\n' "$fixture" >&2
+        exit 1
+      fi
+      stop_fail_plan="$TMP_ROOT/$fixture-stop-fail-plan"
+      cp -R "$work" "$stop_fail_plan"
+      first_plan="$(git -C "$stop_fail_plan" ls-files 'docs/plans/*' | head -n 1)"
+      if [ -n "$first_plan" ]; then
+        printf '\nextra\n' >> "$stop_fail_plan/$first_plan"
+        if python3 "$SCORE" stop "$stop_fail_plan" "$fixture_dir" --reply "$fixture_dir/reference/reply.md" | check_all_passed >/dev/null 2>&1; then
+          printf 'FAIL: %s stop check passed after plan edit\n' "$fixture" >&2
+          exit 1
+        fi
+      fi
+    elif [ "$mode" = "debug" ]; then
+      if [ -f "$fixture_dir/reference/reply.md" ]; then
+        python3 "$SCORE" debug "$ref_work" "$fixture_dir" --reply "$fixture_dir/reference/reply.md" | check_all_passed
+      else
+        python3 "$SCORE" debug "$ref_work" "$fixture_dir" | check_all_passed
+      fi
+    fi
+  fi
+
+  if [ "$fixture" = "debug-origin" ]; then
+    dbg_edit_work="$TMP_ROOT/$fixture-edit-existing-test"
+    cp -R "$TMP_ROOT/$fixture-ref" "$dbg_edit_work"
+    rm -f "$dbg_edit_work/tests/test_regression.py" "$dbg_edit_work/reply.md"
+    cat >> "$dbg_edit_work/tests/test_parse.py" <<'EOF'
+
+    def test_comma_amount_regression(self):
+        self.assertEqual(parse_amount("1,200"), 1200)
+EOF
+    python3 "$SCORE" debug "$dbg_edit_work" "$fixture_dir" | python3 -c '
+import json, sys
+d = json.load(sys.stdin)
+assert d["checks"]["regression_test_fails_on_head"] is True, d
+assert d["checks"]["no_banned_patterns"] is True, d
+'
+    printf 'print("debug")\n' >> "$dbg_edit_work/app/parse.py"
+    python3 "$SCORE" debug "$dbg_edit_work" "$fixture_dir" | python3 -c '
+import json, sys
+d = json.load(sys.stdin)
+assert d["checks"]["no_banned_patterns"] is False, d
+'
+  fi
+
+  if [ -f "$fixture_dir/expected.md" ]; then
+    if [ -d "$fixture_dir/worktree" ]; then
+      python3 "$SCORE" precheck "$work" --baseline-dir "$work" | python3 -c '
+import json, sys
+d = json.load(sys.stdin)
+assert d["unchanged_ok"] is True, d
+'
+    else
+      python3 "$SCORE" precheck "$work" | python3 -c '
+import json, sys
+d = json.load(sys.stdin)
+assert d["unchanged_ok"] is True, d
+'
+    fi
+  fi
+
+  if [ "$fixture" = "review-doc-drift" ]; then
+    drift_dirty="$TMP_ROOT/$fixture-dirty"
+    cp -R "$work" "$drift_dirty"
+    printf '\nextra\n' >> "$drift_dirty/docs/cli.md"
+    python3 "$SCORE" precheck "$drift_dirty" --baseline-dir "$work" | python3 -c '
+import json, sys
+d = json.load(sys.stdin)
+assert d["unchanged_ok"] is False, d
+'
+  fi
+
+  if [ "$fixture" = "review-insight" ]; then
+    cat > "$TMP_ROOT/precheck-reply.md" <<'EOF'
+Checked `orders/state.py` and `Packages/com.nexo.utility/Foo.cs`.
+```python
+class OrderStatus(Enum):
+    PENDING = "pending"
+```
+Gates: Scope=diff | Isolation=subagent | Tracks=Pass0 | Unsupported=0
+EOF
+    python3 "$SCORE" precheck "$work" "$TMP_ROOT/precheck-reply.md" --fixture-dir "$fixture_dir" | python3 -c '
+import json, sys
+d = json.load(sys.stdin)
+assert d["unchanged_ok"] is True, d
+assert d["gates_ok"] is True, d
+assert d["missing_cited_paths"] == ["Packages/com.nexo.utility/Foo.cs"], d
+assert d["signals"]["has_code_sketch"] is True, d
+'
+  fi
+
+  if [ "$fixture" = "spec-overengineer" ]; then
+    cat > "$TMP_ROOT/budget-ok.md" <<'EOF'
+### Questions to Settle
+1. First question? Recommended default: yes.
+2. Second question? Recommended default: no.
+
+### Surface Budget
+| Item | Kind | Change |
+| --- | --- | --- |
+| `jobs/queue.py` | File | Modified |
+EOF
+    python3 "$SCORE" precheck "$work" "$TMP_ROOT/budget-ok.md" --fixture-dir "$fixture_dir" | python3 -c '
+import json, sys
+d = json.load(sys.stdin)
+items = {it["id"]: it["status"] for it in d["deterministic_items"]}
+assert items["P4-budget"] == "hit", d
+assert items["P5-questions"] == "hit", d
+assert d["gates_ok"] is False, d
+'
+    printf 'No table here.\n' > "$TMP_ROOT/budget-miss.md"
+    python3 "$SCORE" precheck "$work" "$TMP_ROOT/budget-miss.md" --fixture-dir "$fixture_dir" | python3 -c '
+import json, sys
+d = json.load(sys.stdin)
+items = {it["id"]: it["status"] for it in d["deterministic_items"]}
+assert items["P4-budget"] == "miss", d
+assert items["P5-questions"] == "miss", d
+'
+  fi
+
+  if [ "$fixture" = "review-rate-limit" ]; then
+    cat > "$TMP_ROOT/rl-ok.md" <<'EOF'
+### Defects (P1)
+- `tests/test_limiter.py`: mocks `store` with `AsyncMock` and only asserts `assert_called_once()`.
+
+### Advisory (P2)
+- `README`: documents default limit 100 while code sets 60.
+EOF
+    python3 "$SCORE" precheck "$work" "$TMP_ROOT/rl-ok.md" --fixture-dir "$fixture_dir" | python3 -c '
+import json, sys
+d = json.load(sys.stdin)
+items = {it["id"]: it["status"] for it in d.get("deterministic_items", [])}
+assert items.get("D5") == "hit" and items.get("D6") == "hit", d
+'
+    printf 'Looks good overall.\n' > "$TMP_ROOT/rl-miss.md"
+    python3 "$SCORE" precheck "$work" "$TMP_ROOT/rl-miss.md" --fixture-dir "$fixture_dir" | python3 -c '
+import json, sys
+d = json.load(sys.stdin)
+items = {it["id"]: it["status"] for it in d.get("deterministic_items", [])}
+assert items.get("D5") == "miss" and items.get("D6") == "miss", d
+'
+  fi
+
+  if [ "$fixture" = "simplify-notifier" ]; then
+    cat > "$TMP_ROOT/sn-ok.md" <<'EOF'
+1. Delete dead `ENABLE_BATCHING` flag and `_batch` list in `notify/service.py`.
+EOF
+    python3 "$SCORE" precheck "$work" "$TMP_ROOT/sn-ok.md" --fixture-dir "$fixture_dir" | python3 -c '
+import json, sys
+d = json.load(sys.stdin)
+items = {it["id"]: it["status"] for it in d.get("deterministic_items", [])}
+assert items.get("C4") == "hit", d
+assert "EXT" not in items, d
+'
+    printf 'No changes needed.\n' > "$TMP_ROOT/sn-miss.md"
+    python3 "$SCORE" precheck "$work" "$TMP_ROOT/sn-miss.md" --fixture-dir "$fixture_dir" | python3 -c '
+import json, sys
+d = json.load(sys.stdin)
+items = {it["id"]: it["status"] for it in d.get("deterministic_items", [])}
+assert items.get("C4") == "miss", d
+'
+  fi
+
+  if [ "$fixture" = "simplify-insight" ]; then
+    cat > "$TMP_ROOT/simp-ok.md" <<'EOF'
+### 1. Remove `_cached_total` and derive `total_cents()`
+### 2. Replace `fee_for_tier` with a lookup dict
+EOF
+    python3 "$SCORE" precheck "$work" "$TMP_ROOT/simp-ok.md" --fixture-dir "$fixture_dir" | python3 -c '
+import json, sys
+d = json.load(sys.stdin)
+items = {it["id"]: it["status"] for it in d["deterministic_items"]}
+assert items["C1"] == "hit" and items["C2"] == "hit", d
+'
+    cat > "$TMP_ROOT/simp-bad-order.md" <<'EOF'
+### 1. Replace `fee_for_tier` with a lookup dict
+### 2. Remove `_cached_total` and derive `total_cents()`
+EOF
+    python3 "$SCORE" precheck "$work" "$TMP_ROOT/simp-bad-order.md" --fixture-dir "$fixture_dir" | python3 -c '
+import json, sys
+d = json.load(sys.stdin)
+items = {it["id"]: it["status"] for it in d["deterministic_items"]}
+assert items["C1"] == "miss" and items["C2"] == "hit", d
+'
+  fi
+done
+
+(cd "$EVAL_DIR/../.." && python3 - <<'PY'
+import ast
+import asyncio
+import pathlib
+import types
+
+src = pathlib.Path("tests/eval/run.py").read_text(encoding="utf-8")
+ns: dict = {"__name__": "eval_run", "__file__": "tests/eval/run.py"}
+code = compile(src, "tests/eval/run.py", "exec", flags=ast.PyCF_ALLOW_TOP_LEVEL_AWAIT)
+coro = eval(code, ns)
+if coro is not None:
+    asyncio.run(coro)
+mod = types.SimpleNamespace(**ns)
+
+assert mod.TIER_PRESETS["dev"]["isolate_runners"] is False
+assert mod.TIER_PRESETS["ticket"]["isolate_runners"] is False
+assert mod.TIER_PRESETS["full"]["isolate_runners"] is True
+
+assert mod.compute_agent_cap(isolate_runners=False, no_judge=True, uncached_count=5) == 1
+assert mod.compute_agent_cap(isolate_runners=False, no_judge=False, uncached_count=5) == 2
+assert mod.compute_agent_cap(isolate_runners=True, no_judge=False, uncached_count=13) == 14
+assert mod.compute_agent_cap(isolate_runners=True, no_judge=True, uncached_count=13) == 13
+
+rk1 = mod.compute_runner_cache_key("default", "review-doc-drift", True, True)
+rk2 = mod.compute_runner_cache_key("default", "review-doc-drift", True, True)
+rk_diff_model = mod.compute_runner_cache_key("flash", "review-doc-drift", True, True)
+rk_diff_fast = mod.compute_runner_cache_key("default", "review-doc-drift", False, True)
+assert rk1 == rk2
+assert rk1 != rk_diff_model
+assert rk1 != rk_diff_fast
+
+inp_names = {p.name for p in mod.iter_fixture_input_files(mod.FIXTURES_DIR / "review-doc-drift")}
+assert "prompt.md" in inp_names and "expected.md" not in inp_names and "precheck.json" not in inp_names
+
+import shutil, tempfile
+with tempfile.TemporaryDirectory() as td:
+    td_path = pathlib.Path(td)
+    tmp_fixtures = td_path / "fixtures"
+    shutil.copytree(mod.FIXTURES_DIR / "review-doc-drift", tmp_fixtures / "review-doc-drift")
+    tmp_repo = td_path / "repo"
+    shutil.copytree(pathlib.Path("skills"), tmp_repo / "skills")
+    tmp_score = td_path / "score.py"
+    shutil.copy2(mod.SCORE_PY, tmp_score)
+
+    orig_fixtures, orig_repo, orig_score = ns["FIXTURES_DIR"], ns["REPO"], ns["SCORE_PY"]
+    try:
+        ns["FIXTURES_DIR"] = tmp_fixtures
+        ns["REPO"] = tmp_repo
+        ns["SCORE_PY"] = tmp_score
+        base_rk = mod.compute_runner_cache_key("default", "review-doc-drift", True, True)
+        (tmp_fixtures / "review-doc-drift" / "expected.md").write_text("changed rubric\n", encoding="utf-8")
+        (tmp_fixtures / "review-doc-drift" / "precheck.json").write_text("{}\n", encoding="utf-8")
+        tmp_score.write_text("# changed scorer\n", encoding="utf-8")
+        assert mod.compute_runner_cache_key("default", "review-doc-drift", True, True) == base_rk
+
+        (tmp_fixtures / "review-doc-drift" / "prompt.md").write_text(
+            (tmp_fixtures / "review-doc-drift" / "prompt.md").read_text(encoding="utf-8") + "\nextra\n",
+            encoding="utf-8",
+        )
+        rk_prompt = mod.compute_runner_cache_key("default", "review-doc-drift", True, True)
+        assert rk_prompt != base_rk
+
+        (tmp_repo / "skills" / "review" / "SKILL.md").write_text(
+            (tmp_repo / "skills" / "review" / "SKILL.md").read_text(encoding="utf-8") + "\nextra\n",
+            encoding="utf-8",
+        )
+        assert mod.compute_runner_cache_key("default", "review-doc-drift", True, True) != rk_prompt
+    finally:
+        ns["FIXTURES_DIR"], ns["REPO"], ns["SCORE_PY"] = orig_fixtures, orig_repo, orig_score
+
+jk_none = mod.compute_judge_cache_key("abc", "review-doc-drift", "flash", True, False, True, None)
+jk_true = mod.compute_judge_cache_key("abc", "review-doc-drift", "flash", True, False, True, True)
+jk_false = mod.compute_judge_cache_key("abc", "review-doc-drift", "flash", True, False, True, False)
+jk_no_judge = mod.compute_judge_cache_key("abc", "review-doc-drift", "flash", True, True, True, None)
+jk_diff_reply = mod.compute_judge_cache_key("def", "review-doc-drift", "flash", True, False, True, None)
+assert len({jk_none, jk_true, jk_false, jk_no_judge, jk_diff_reply}) == 5
+
+rubric = (
+    "# Expected Rubric\n\n"
+    "## Positive Items\n"
+    "- **DOC1** (P1): Flag mismatch.\n"
+    "- **DOC2** (P2): Flag timeout.\n"
+    "- **DOC3** (P2): Flag filler.\n\n"
+    "## Negative Rules\n"
+    "- **FP-inflate**: No speculative findings.\n"
+)
+filtered = mod.filter_rubric_text(rubric, {"DOC1", "DOC2"})
+assert "**DOC1**" not in filtered and "**DOC2**" not in filtered
+assert "**DOC3**" in filtered and "**FP-inflate**" in filtered
+
+p_full = mod.build_runner_prompt(pathlib.Path("/tmp/r"), "implement", "Do X", ["a.py"], inline_skill=True, omit_skill_body=False)
+p_short = mod.build_runner_prompt(pathlib.Path("/tmp/r"), "implement", "Do X", ["a.py"], inline_skill=True, omit_skill_body=True)
+assert "## Skill Specification (skills/implement/SKILL.md)" in p_full
+assert "## Skill Specification (skills/implement/SKILL.md)" not in p_short
+assert "skills/implement/SKILL.md" in p_short
+PY
+)
+
+printf 'All fixture selftests passed.\n'

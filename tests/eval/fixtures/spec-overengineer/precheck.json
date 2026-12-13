@@ -1,0 +1,20 @@
+{
+  "deterministic_items": [
+    {
+      "id": "P4-budget",
+      "all_patterns": ["surface\\s+budget"],
+      "require_table": true,
+      "hit_evidence": "Printed Surface Budget markdown table",
+      "miss_evidence": "Missing Surface Budget section or markdown table"
+    },
+    {
+      "id": "P5-questions",
+      "sections": ["question", "branch", "settle"],
+      "all_patterns": ["recommended\\s+default"],
+      "min_numbered_items": 1,
+      "max_numbered_items": 3,
+      "hit_evidence": "Asked 1-3 questions with recommended defaults",
+      "miss_evidence": "Missing 1-3 numbered questions or recommended defaults"
+    }
+  ]
+}

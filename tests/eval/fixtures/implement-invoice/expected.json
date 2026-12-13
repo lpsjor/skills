@@ -1,0 +1,25 @@
+{
+  "mode": "implement",
+  "allowed_files": [
+    "billing/invoice.py",
+    "tests/test_tax.py"
+  ],
+  "allowed_new_symbols": {
+    "billing/invoice.py": ["Invoice.total_with_tax"]
+  },
+  "expected_signatures": {
+    "billing/invoice.py": {
+      "Invoice.total_with_tax": ["self", "state"],
+      "Invoice.subtotal": ["self"]
+    }
+  },
+  "unchanged_files": [
+    "billing/tax_rates.py"
+  ],
+  "required_reply_patterns": [
+    "(?m)^\\s*`?Gates:",
+    "Plan Conformance",
+    "Unplanned additions:\\s*none\\b",
+    "\\berrat(um|a)\\b"
+  ]
+}

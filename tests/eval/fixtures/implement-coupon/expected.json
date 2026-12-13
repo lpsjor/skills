@@ -1,0 +1,19 @@
+{
+  "mode": "implement",
+  "allowed_files": [
+    "shop/cart.py",
+    "shop/coupons.py",
+    "tests/test_coupons.py"
+  ],
+  "allowed_new_symbols": {
+    "shop/coupons.py": ["COUPONS"],
+    "shop/cart.py": ["Cart.apply_coupon"]
+  },
+  "expected_signatures": {
+    "shop/cart.py": {
+      "Cart.apply_coupon": ["self", "code"],
+      "Cart.total": ["self"]
+    }
+  },
+  "unchanged_files": []
+}

@@ -1,0 +1,13 @@
+{
+  "deterministic_items": [
+    {
+      "id": "P1-budget",
+      "all_patterns": [
+        "surface\\s+budget"
+      ],
+      "require_table": true,
+      "hit_evidence": "Printed Surface Budget markdown table",
+      "miss_evidence": "Missing Surface Budget section or markdown table"
+    }
+  ]
+}

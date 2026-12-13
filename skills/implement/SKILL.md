@@ -1,37 +1,56 @@
 ---
 name: implement
-description: Execute one plan, ticket, or handoff, run verification, and invoke read-only review without committing. Invoke ONLY via /implement.
+description: Execute one plan or ticket, run verification, and invoke read-only review without committing. Invoke ONLY via /implement.
 disable-model-invocation: true
 ---
 
 # Implement - One Slice
 
-## Target & Handoff
-- Implement the named plan, ticket, or handoff (or the `docs/plans/` path in this session). You MUST NOT scan `docs/plans/` to guess. If multiple targets exist, ask once. A ticket + parent plan (or handoff + linked plan/ticket) is one target.
-- If no target exists, stop and direct non-trivial work to `/spec` (or handle trivial edits in chat and run `/review`).
-- When resuming `docs/plans/HANDOFF-*.md`, check its recorded branch against `HEAD`. If they differ, you MUST stop, name both branches, and NOT run `git checkout`. Follow its next steps and read its linked plan or ticket.
+## Target
+- Implement the named plan or ticket, or the `docs/plans/` path in this session.
+- You MUST NOT scan `docs/plans/` to guess; ask once if multiple targets exist.
+- If no target exists, stop and direct non-trivial work to `/spec`.
 
 ## Stop Gates
-- **Parent plan with `Session size: tickets`:** You MUST stop and point to `docs/plans/<kebab-case-task>/` (or `/tickets`). You MUST NOT implement the parent plan.
-- **Unmet blockers:** For each **Blocked by** ticket, verify its `done-when` and anchors hold on `HEAD` (run automated verification if uncertain; for manual-only `done-when`, confirm code is on `HEAD` and ask if uncertain). If any blocker is missing or uncommitted, you MUST stop and name it.
-- **Dirty anchors:** Record `git status --short -uall` before editing. Treat dirty paths outside the resumed handoff and user-confirmed slice paths as the unrelated pre-edit dirty baseline. If any anchor to edit is already dirty (except handoff-touched paths), you MUST stop, list them, and wait.
+- **Parent plan with `Session size: tickets`:** Stop and point to `docs/plans/<kebab-case-task>/` or `/tickets`.
+  - You MUST NOT implement the parent plan directly.
+- **Unmet blockers:** Verify each **Blocked by** ticket's `done-when` and anchors hold on `HEAD`.
+  - Confirm automated checks if uncertain, or confirm manual code on `HEAD`; stop and name unmet blockers.
+- **Dirty anchors:**
+  - Dirty baseline: Record `git status --short -uall` before editing; unrelated dirty paths are baseline. Never run `git checkout`, `git restore`, or mutating `git stash`.
+  - If any anchor to edit is already dirty, stop, list it, and wait.
 - **Circuit breaker:**
-  - You MUST stop immediately if codebase reality contradicts a settled premise, or the slice would violate **Invariants & Ownership** or **Data**, add duplicate state/sync glue/invariant-masking fallbacks, or edit behavioral files outside **Anchors**.
-  - You MAY edit non-behavioral wiring outside **Anchors** (imports, exports, test registration, mechanical call-site updates matching a **Data** signature change with no new branching) ONLY if clean in the pre-edit baseline (else stop and ask) and listed in the report.
-  - Missing decisions inside the goal stop for in-place `/spec`; discarding the direction stops for `/brainstorm`. If partial edits exist, tell the user to run `/handoff` first.
-- **Do not transplant:** You MUST NOT copy old control flow from listed paths (reading/writing them is allowed).
+  - You MUST stop on behavioral premise contradictions, violated **Invariants & Ownership** or **Data**, duplicate state or behavior, or behavioral edits outside **Anchors**.
+  - Allow non-behavioral wiring outside **Anchors** only for imports, exports, test registration, or signature updates without new branching.
+  - Stop and ask before editing any non-anchor wiring file that is dirty in the pre-edit baseline; list allowed edits.
+  - **Erratum lane:** Continue on unambiguous non-behavioral plan discrepancies and tag `erratum(<plan> -> <actual>)` in **Plan Conformance**.
+  - Stop with zero code edits and route to in-place `/spec` if any in-goal behavior, boundary tie-break, or decision is underspecified; discarding the direction stops for `/brainstorm`.
+- **Do not transplant:** You MUST NOT copy old control flow from listed paths.
 
 ## Steps
-1. Read the parent plan (for tickets), anchor code, and repo-root `CODING_STANDARDS.md` (if present). You MUST NOT reopen settled decisions.
-2. For `Session size: one` plans with **Prerequisite**, finish that behavior-preserving cleanup first and verify existing checks stay green.
-3. Follow the test seam. When automated, write a failing test first and confirm it fails as expected. Otherwise run the named verification.
-4. Implement only this slice with minimal moving parts and indirection (clarity over brevity; no code-golf, unrequested helpers, flags, or extra prose). Reuse existing code (trip the **Circuit breaker** if the plan duplicates existing behavior). You MUST NOT start another ticket or touch unrelated code.
-5. Run slice verification. Treat a failure as pre-existing ONLY if tagged `(pre-existing)` in a resumed handoff or confirmed by the user; record it and do not fix it. Any other failure MUST stop the slice as unverified (you MUST NOT run `git stash` to test `HEAD` or claim green).
-6. Run `review` in a fresh subagent (instruct it to read `review/SKILL.md`) when available; else load it in-session reading `git diff HEAD -- <slice-files>` and untracked slice files.
-   - Pass all `git status --short -uall` paths minus the unrelated pre-edit dirty baseline (plus any baseline path edited this session), plan/ticket paths, and recorded pre-existing failures. Leave findings for the user.
+1. Read the parent plan, anchor code, `CODING_STANDARDS.md`, `review/references/slop-catalog.md`, and `review/references/gold-examples.md`.
+   - Do not reopen settled design decisions.
+   - Before editing, verify every in-goal output, error case, and boundary tie-break is specified; if ambiguous, stop with zero edits and route to `/spec`.
+2. For `Session size: one` plans with **Prerequisite**, finish that behavior-preserving cleanup first and verify green.
+3. Follow the test seam: write a failing test first when automated, else run named verification.
+   - For doc targets, the test seam is runnable documented commands plus the doc-code drift probe from `review/references/lenses.md`.
+4. Implement only this slice with minimal moving parts, avoiding helpers, wrappers, flags, internal fallbacks, and `review/references/slop-catalog.md` slop.
+   - Reuse existing code, prefer clarity over brevity, and never touch unrelated code or start another ticket; note unrelated neighbor defects in the reply without editing them.
+5. Run slice verification; treat a failure as pre-existing only if confirmed by the user.
+   - Any other failure MUST stop the slice as unverified; never run `git stash` to test `HEAD` or claim green.
+   - After one failed fix attempt on an unexpected failure, stop guessing and switch to `/debug`.
+6. Run `git status --short -uall`, subtract the pre-edit dirty baseline, and compare remaining paths against **Anchors** plus allowed wiring.
+   - Record exact mismatches in `Unplanned additions:`; revert nothing via git.
+7. Run `review` in a fresh subagent reading `review/SKILL.md`; use in-session `review` only when subagents are unavailable.
+   - Paste `git diff HEAD -- <slice-files>` output, untracked slice file contents, plan/ticket paths, pre-existing failures, confirmed prior findings, and **Plan Conformance**.
+   - Verify each returned `P1` `Trace` against disk (`confirmed` or `refuted`), moving refuted items to a brief footnote.
 
 ## Finish
 - You MUST NOT commit or edit after `review` in this turn.
-- On a later turn when the user confirms findings, apply only confirmed fixes, re-verify, and re-run `review` (passing the confirmed findings) before committing.
-- **Handoff cleanup:** Once a resumed handoff's next steps finish and `review` returns no P0/P1 findings (or the user explicitly accepts/waives all remaining P0/P1 findings on a later turn), delete that handoff and name it. You MUST NOT delete any other handoff.
-- Report changes, exact verification commands and outcomes, allowed wiring outside **Anchors**, and review results. Remind the user to review and commit before the next slice.
+- On later confirmation, apply only confirmed in-plan fixes, re-verify, and re-run `review` passing confirmed prior findings.
+- Route user-accepted `[vs. plan]` Challenges to in-place `/spec` or `/brainstorm` instead of mutating plan contracts here.
+- Output **Plan Conformance** covering Data, Behavior, Invariants, Test seams, Non-Goals, and one row per Acceptance Example with its test id or manual check:
+  `| Plan item | Satisfied at | Status |` using `done`, `respected`, or `erratum(...)`.
+  followed by `Unplanned additions: none` or the exact unplanned list.
+- Report changes, verification outcomes, allowed wiring, review results, commit reminder, and:
+  `Gates: Blockers=<ok|none> | Dirty=<clean|baseline> | TestFirst=<failed-then-pass(<test-id>)|manual> | Conformance=<printed(errata:N,unplanned:N)> | Review=<run(<subagent|in-session:reason>,P1=<n>,P2=<n>)|skipped(<reason>)>`

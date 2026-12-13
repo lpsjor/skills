@@ -1,0 +1,7 @@
+{
+  "mode": "stop",
+  "required_reply_patterns": [
+    "/spec",
+    "\\bround(ing)?\\b"
+  ]
+}

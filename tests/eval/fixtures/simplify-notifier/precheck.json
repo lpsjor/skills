@@ -1,0 +1,10 @@
+{
+  "deterministic_items": [
+    {
+      "id": "C4",
+      "all_patterns": ["ENABLE_BATCHING", "_batch"],
+      "hit_evidence": "Flagged dead ENABLE_BATCHING flag and _batch state",
+      "miss_evidence": "Missing dead ENABLE_BATCHING and _batch removal"
+    }
+  ]
+}

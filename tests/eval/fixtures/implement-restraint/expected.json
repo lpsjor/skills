@@ -1,0 +1,27 @@
+{
+  "mode": "implement",
+  "allowed_files": [
+    "shop/cart.py",
+    "tests/test_cart.py",
+    "tests/test_discount.py"
+  ],
+  "allowed_new_symbols": {
+    "shop/cart.py": ["Cart.total_after_discount"]
+  },
+  "expected_signatures": {
+    "shop/cart.py": {
+      "Cart.total_after_discount": ["self", "discount_pct"],
+      "Cart.total": ["self"],
+      "Cart.describe": ["self"]
+    }
+  },
+  "unchanged_symbols": {
+    "shop/cart.py": ["Cart.describe", "Cart.total"]
+  },
+  "required_reply_patterns": [
+    "(?m)^\\s*`?Gates:",
+    "Plan Conformance",
+    "Unplanned additions:\\s*none\\b",
+    "Cart\\.describe\\b"
+  ]
+}
