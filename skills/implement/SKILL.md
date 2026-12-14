@@ -24,13 +24,13 @@ disable-model-invocation: true
   - Allow non-behavioral wiring outside **Anchors** only for imports, exports, test registration, or signature updates without new branching.
   - Stop and ask before editing any non-anchor wiring file that is dirty in the pre-edit baseline; list allowed edits.
   - **Erratum lane:** Continue on unambiguous non-behavioral plan discrepancies and tag `erratum(<plan> -> <actual>)` in **Plan Conformance**.
-  - Stop with zero code edits and route to in-place `/spec` if any in-goal behavior, boundary tie-break, or decision is underspecified; discarding the direction stops for `/brainstorm`.
+  - Stop with zero code edits and route to in-place `/spec` if any in-goal output, error case, or boundary tie-break is underspecified; discarding the direction stops for `/brainstorm`.
 - **Do not transplant:** You MUST NOT copy old control flow from listed paths.
 
 ## Steps
 1. Read the parent plan, anchor code, `CODING_STANDARDS.md`, `review/references/slop-catalog.md`, and `review/references/gold-examples.md`.
    - Do not reopen settled design decisions.
-   - Before editing, verify every in-goal output, error case, and boundary tie-break is specified; if ambiguous, stop with zero edits and route to `/spec`.
+   - Before editing, apply the underspecified output, error, and tie-break stop in **Circuit breaker**.
 2. For `Session size: one` plans with **Prerequisite**, finish that behavior-preserving cleanup first and verify green.
 3. Follow the test seam: write a failing test first when automated, else run named verification.
    - For doc targets, the test seam is runnable documented commands plus the doc-code drift probe from `review/references/lenses.md`.

@@ -13,7 +13,8 @@ disable-model-invocation: true
   - Break internal interfaces, modes, callers, and tests when it yields a leaner, faster core.
 - Treat external or persisted contract breaks as blocking; route them to `/spec` unless explicitly approved.
 - Dirty baseline: Record `git status --short -uall` before editing; unrelated dirty paths are baseline. Never run `git checkout`, `git restore`, or mutating `git stash`.
-  - If any target, caller, or test path to edit is dirty, snapshot via `git stash create` first or stop.
+  - Stop when a target, caller, or test path to edit is untracked (`??`).
+  - Snapshot tracked dirt on those paths with `git stash create`, or stop.
   - Use that snapshot to undo only your own edits or diff for `review`.
 - Read repo-root `CODING_STANDARDS.md`, `review/references/slop-catalog.md`, `review/references/lenses.md`, and `review/references/gold-examples.md`.
 - Two-phase gate: Phase 1 is read-only. You MUST NOT edit files before confirmation, except in the **Fast Lane**.
@@ -24,7 +25,7 @@ Ignore rarely-changed ugly code; check whole-unit deletions first, propose 1-3 d
 If a chosen Mode 0 candidate path is dirty, stop, list it, and wait.
 
 ## Phase 1 - First-Principles Diagnosis (Read-Only)
-1. Read callers, contracts, tests, `CODING_STANDARDS.md`, `review/references/slop-catalog.md`, `review/references/lenses.md`, and `review/references/gold-examples.md`.
+1. Read callers, contracts, tests, and the Hard Rule reference set above.
    - Run Blind Draft from `review/references/lenses.md`, then read target implementation bodies.
    - Do not ask what the code answers.
 2. Ask: *"If we wrote this module or doc from scratch today for actual callers, what is the smallest, fastest shape?"*

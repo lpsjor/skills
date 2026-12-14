@@ -16,10 +16,10 @@
 - <Non-obvious control flow or ordering (omit if trivial)>
 
 ## Acceptance Examples
-- `<input or call>` -> `<exact output or error>` (one test, or one reader task when the plan target is docs)
+- `AE1`: `<input or call>` -> `<exact output or error>` (one test, or one reader task when the plan target is docs)
 
 ## Invariants & Ownership
-- <1-3 bullets naming single source of truth and invariants>
+- `I1`: <single source of truth and invariant>
 
 ## Anchors
 - `<path>` (existing | new)

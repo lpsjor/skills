@@ -44,7 +44,6 @@ When skipping confirmation, print `Confirm skipped: <reason>`.
 You MUST NOT include secrets or PII. Follow `references/plan-template.md` so a fresh session implements from this file alone.
 - Include **Acceptance Examples** (1-3 concrete `input -> output` cases) and omit inapplicable optional sections.
 - A plan MAY target docs: **Data** names audience and reader task, **Acceptance Examples** list reader tasks, and **Verification** runs documented commands plus doc-code drift checks.
-- Cover **Goal & Non-Goals**, **Data**, **Behavior**, **Invariants & Ownership**, **Anchors**, **Test seams**, **Boundaries**, **Verification**, **Session size**, **Prerequisite**, **Discarded**, and **Do not transplant**.
 
 ## 3. Check & Stop
 Fix the plan once if any check fails:

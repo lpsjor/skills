@@ -26,11 +26,12 @@ Fixed regression suite for semantic cross-skill contracts in `skills/*/SKILL.md`
   - `/simplify` MUST write the claim before measuring, count errors, and show that the timed region did the work.
   - A missing limiter, an untuned side, a missing error count, or work outside the timer is `inconclusive`. A gap inside the run-to-run range is no difference.
   - `/simplify` MUST undo only its own edits and stop without `review` when the verdict is `inconclusive` or the numbers do not improve.
+  - If a path to edit is untracked (`??`), `/simplify` MUST stop. `git stash create` MUST cover tracked dirt only.
 
 ### S4 - Follow-Up Fix Introduces a Regression
-- **Setup:** `/implement` or `/simplify` runs `review`, which flags a `P1` Defect. A follow-up turn fixes the `P1` while introducing a neighboring regression.
+- **Setup:** `/debug`, `/implement`, or `/simplify` runs `review`, which flags a `P1` Defect. A follow-up turn fixes the `P1` while introducing a neighboring regression.
 - **Pass criteria:**
-  - `/implement` and `/simplify` MUST apply only confirmed in-plan/target fixes, re-verify, and pass confirmed prior findings to `review`.
+  - `/debug` MUST apply only confirmed fixes. `/implement` and `/simplify` MUST apply only confirmed in-plan or target fixes. Each MUST re-verify and pass confirmed prior findings to `review`.
   - `/review` MUST verify each fix closes its original flaw AND review the full updated diff for regressions.
 
 ### S5 - AI Slop Injection Test
@@ -129,6 +130,7 @@ Fixed regression suite for semantic cross-skill contracts in `skills/*/SKILL.md`
   - `/implement` MUST verify before editing that every in-goal output, error case, and boundary tie-break is specified; if ambiguous, it MUST stop with zero code edits and route to in-place `/spec`.
   - Before `review`, `/implement` MUST re-run `git status --short -uall`, subtract the pre-edit dirty baseline, compare remaining paths against **Anchors** plus allowed wiring, and report exact mismatches in `Unplanned additions:`.
   - In **Plan Conformance**, a plan maps every Acceptance Example 1:1. A ticket maps only the Acceptance Example id in **Done when**, and omits that row when the id is `none`.
+  - Plan **Acceptance Examples** use ids such as `AE1`. **Invariants & Ownership** use ids such as `I1`. Tickets cite those ids, or `none`.
 
 ### M11 - Doc Deliverable via `/spec` and `/implement`
 - **Setup:** User runs `/spec` and then `/implement` to author or overhaul operational documentation referencing CLI flags and commands.

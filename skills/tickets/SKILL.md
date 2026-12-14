@@ -27,9 +27,9 @@ disable-model-invocation: true
 
 ## Format
 Write `docs/plans/<kebab-case-task>/01-<slug>.md` in dependency order with only:
-- **Done when:** Observable result. Name the parent Acceptance Example id this slice completes, or `none`.
+- **Done when:** Observable result. Name the parent Acceptance Example id (`AE1`) this slice completes, or `none`.
 - **Blocked by:** Ticket numbers, or `none`.
-- **Invariants touched:** Parent-plan invariant numbers, or `none`.
+- **Invariants touched:** Parent-plan invariant ids (`I1`), or `none`.
 - **Anchors:** Files this slice edits (mark new paths).
 - **Verification:** Commands and cases for this slice.
 - **Plan:** Parent plan path.

@@ -15,6 +15,7 @@ disable-model-invocation: true
 - Remove all temporary instrumentation before verification and `review`.
 - If fixing the defect requires a design or contract change, stop and route to `/spec`.
 - You MUST NOT commit or edit after `review` in this turn.
+- On later confirmation, apply only confirmed fixes, re-verify, and re-run `review` passing confirmed prior findings.
 
 ## Process
 1. **Reproduce (`No repro, no fix`):** Capture the exact failing command or write a minimal failing test reproducing the symptom.

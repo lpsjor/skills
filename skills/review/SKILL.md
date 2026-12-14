@@ -41,11 +41,11 @@ Cross-check any caller **Plan Conformance** `erratum` or `Unplanned additions` a
 
 ## Passes
 Run all applicable probes from `references/lenses.md` silently; run **Pass 0** always:
-- **Pass 0 - Premise, Reuse & Minimalism:** Run Blind Draft, delete test, prior-art probe, and `references/slop-catalog.md` scan.
+- **Pass 0 - Premise, Reuse & Minimalism:** Run the Pass 0 probes in `references/lenses.md`.
   - Route mechanical slop to **Advisory (`P2`)** and architectural or simplification flaws to **Challenges**.
   - Tag challenges questioning settled plan decisions `[vs. plan]`.
   - You MUST NOT recommend deleting an unexplained live guard or shim without checking intent via Chesterton's Fence.
-- **Proposal / Doc Track:** Run doc-code drift, audience fit, delete-paragraph, runnable example, single-source, and Red Team probes.
+- **Proposal / Doc Track:** Run the Doc / Proposal probes in `references/lenses.md`.
   - Route fatal premise flaws or broken doc claims to **Defects (`P1`)** and better designs to **Challenges**.
 - **Code / Diff Track:**
   1. **Correctness & Red Team (`P1`):** Edge cases, lifecycle, concurrency, security/secrets, state integrity, and unaccepted compatibility breaks.
@@ -60,7 +60,7 @@ Run all applicable probes from `references/lenses.md` silently; run **Pass 0** a
 ## Output Contract
 Drop unsupported findings, style nitpicks, speculative future-proofing, hypothetical scale, tooling-enforced checks, single-use splits, code-golf, filler, and vague advice.
 Follow `P1` calibration in `references/lenses.md`; you MUST NOT soften high-leverage rewrites or concrete perf flaws into `P2`.
-Open design choices with a 2-3 line **Recommendation**. Always emit **Coverage**; omit other empty sections.
+Always emit **Coverage**; omit other empty sections.
 Output `LGTM` below **Coverage** ONLY when input is non-empty and `Defects`, `Advisory`, and `Challenges` are all empty.
 1. **Coverage:** One line per checked risk area naming inspected files and outcome.
 2. **Defects (`P1`):** `[P1 | pass] location - flaw and minimal fix.`
@@ -70,4 +70,4 @@ Output `LGTM` below **Coverage** ONLY when input is non-empty and `Defects`, `Ad
 4. **Challenges (max 3):** Ranked insights, tagged `[vs. plan]` when questioning plan decisions:
    - State **Flaw**, **Instead** (concrete replacement, benefit, and blast radius), and **Skip** for ongoing cost or risk.
    - Follow Challenge rules in `references/lenses.md` (`Sketch:`, distinct lenses, `Verify:`, no padding).
-5. **Gate Ledger:** `Gates: Scope=<diff|files|session> | Isolation=<subagent|direct|in-session> | Tracks=<list> | Unsupported=<dropped>`
+5. **Gate Ledger:** `Gates: Scope=<diff|files|session> | Isolation=<subagent|in-session> | Tracks=<list> | Unsupported=<dropped>`
