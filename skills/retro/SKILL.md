@@ -11,7 +11,7 @@ disable-model-invocation: true
 - In a fresh session with no context, you MUST ask for friction or commits instead of guessing.
 - You MUST NOT modify installed skill packages or create or edit always-loaded instruction files.
 - You MUST wait for user approval before editing any repo file, and you MUST NOT commit.
-- After applying an approved check edit, you MUST run it to confirm it passes.
+- After an approved check edit, you MUST show that check failing on the cited past mistake, then passing on the fixed tree.
 
 ## 1. High-Signal Friction Only
 - List only concrete friction that caused rework, slop, or risk.
@@ -42,4 +42,4 @@ Omit empty sections and end with the Gate Ledger:
 2. **Check updates:** **No check update needed**, or exact path and minimal diff.
 3. **Standards:** `CODING_STANDARDS.md` diff, if any.
 4. **Upstream Skill Suggestions.**
-`Gates: Evidence=<cited(<N>)|none> | Filter=<N kept,M dropped> | Route=<check|standard|upstream|none> | CheckRun=<pass|n/a>`
+`Gates: Evidence=<cited(<N>)|none> | Filter=<N kept,M dropped> | Route=<check|standard|upstream|none> | CheckRun=<fail-then-pass|n/a>`

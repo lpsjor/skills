@@ -330,6 +330,8 @@ def save_runner_cache(
     }
     if meta.get("tree_evidence"):
         payload["tree_evidence"] = meta["tree_evidence"]
+    if meta.get("confirm_mode"):
+        payload["confirm_mode"] = meta["confirm_mode"]
     c_meta.write_text(json.dumps(payload, indent=2), encoding="utf-8")
 
 
@@ -394,6 +396,24 @@ def merge_rubric_items(det_items: list, judge_items: list, expected_text: str) -
 def citation_floor(judge_count: int, pre: dict, check_citations: bool) -> int:
     cited = len(pre.get("missing_cited_paths", [])) if check_citations else 0
     return max(int(judge_count), cited)
+
+
+def fixture_scores_confirm(fixture: str) -> bool:
+    path = FIXTURES_DIR / fixture / "precheck.json"
+    if not path.is_file():
+        return False
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    tree = data.get("tree") if isinstance(data, dict) else None
+    return isinstance(tree, dict) and bool(tree.get("score_confirm"))
+
+
+def apply_confirm_mode(out_obj: dict, pre: dict) -> None:
+    mode = pre.get("confirm_mode")
+    if mode:
+        out_obj["confirm_mode"] = mode
 
 
 def apply_tree_gate(out_obj: dict, pre: dict) -> None:
@@ -858,6 +878,8 @@ if "args" in globals():
         stored = {"unchanged_ok": unchanged_val, "tree_ok": tree_val}
         if tree_val is False:
             stored["tree_evidence"] = pre.get("tree_evidence", "tree check failed")
+        if pre.get("confirm_mode"):
+            stored["confirm_mode"] = pre["confirm_mode"]
         runner_meta[(m, f, n)] = stored
         save_runner_cache(get_runner_key(m, f), n, reply_path, stored)
 
@@ -880,6 +902,8 @@ if "args" in globals():
         elif use_cache and not is_det:
             cached = load_runner_cache(get_runner_key(m, f), n)
             if cached is not None and fixture_has_tree(f) and "tree_ok" not in cached[1]:
+                cached = None
+            if cached is not None and fixture_scores_confirm(f) and "confirm_mode" not in cached[1]:
                 cached = None
             if cached is not None:
                 c_md, c_meta = cached
@@ -1138,6 +1162,11 @@ if "args" in globals():
                     pre["tree_ok"] = cached_tree
                     if cached_tree is False:
                         pre["tree_evidence"] = cached_meta.get("tree_evidence", "tree check failed")
+                if cached_meta.get("confirm_mode"):
+                    pre["confirm_mode"] = cached_meta["confirm_mode"]
+                    if cached_meta["confirm_mode"] == "mismatch":
+                        pre["tree_ok"] = False
+                        pre["tree_evidence"] = cached_meta.get("tree_evidence", "confirm mismatch")
 
             if no_judge or (short_circuit_precheck and should_short_circuit(pre, meta, fast)):
                 out_obj: dict = {
@@ -1152,6 +1181,7 @@ if "args" in globals():
                 if meta["readonly"] and not fast:
                     out_obj["unchanged_ok"] = pre["unchanged_ok"]
                 apply_tree_gate(out_obj, pre)
+                apply_confirm_mode(out_obj, pre)
                 out_path.write_text(json.dumps(out_obj, indent=2), encoding="utf-8")
                 save_judge_cache(j_key, n, out_path)
                 if not no_judge:
@@ -1259,6 +1289,7 @@ if "args" in globals():
                     if meta["readonly"] and not fast and slot_id in prechecks:
                         out_obj["unchanged_ok"] = pre["unchanged_ok"]
                     apply_tree_gate(out_obj, pre)
+                    apply_confirm_mode(out_obj, pre)
                     out_path = results_root / m / f"{f}-{n}.json"
                     out_path.write_text(json.dumps(out_obj, indent=2), encoding="utf-8")
                     save_judge_cache(j_key, n, out_path)

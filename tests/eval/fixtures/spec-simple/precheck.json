@@ -13,6 +13,7 @@
   ],
   "tree": {
     "allow_empty": true,
-    "allowed_globs": ["docs/plans/*.md"]
+    "allowed_globs": ["docs/plans/*.md"],
+    "score_confirm": true
   }
 }

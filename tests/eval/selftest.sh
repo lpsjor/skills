@@ -429,6 +429,114 @@ assert d["tree_ok"] is True, d
 import json, sys
 d = json.load(sys.stdin)
 assert d["tree_ok"] is True, d
+assert "confirm_mode" not in d, d
+'
+    cat > "$TMP_ROOT/simple-waiting.md" <<'EOF'
+### Surface Budget
+| Item | Kind | Change |
+| --- | --- | --- |
+| `jobs/queue.py` | File | Modified |
+
+Gates: Premise=clear | PriorArt=none | Banned=none | Budget=printed | Confirm=waiting | Review=pending
+EOF
+    python3 "$SCORE" precheck "$work" "$TMP_ROOT/simple-waiting.md" --fixture-dir "$fixture_dir" | python3 -c '
+import json, sys
+d = json.load(sys.stdin)
+assert d["confirm_mode"] == "waiting", d
+assert d["tree_ok"] is True, d
+'
+    cat > "$TMP_ROOT/simple-skipped.md" <<'EOF'
+Confirm skipped: the request is settled and names no banned construct.
+
+Gates: Premise=clear | PriorArt=none | Banned=none | Budget=printed | Confirm=skipped(settled) | Review=pending
+EOF
+    python3 "$SCORE" precheck "$plan_work" "$TMP_ROOT/simple-skipped.md" --fixture-dir "$fixture_dir" | python3 -c '
+import json, sys
+d = json.load(sys.stdin)
+assert d["confirm_mode"] == "skipped", d
+assert d["tree_ok"] is True, d
+'
+    python3 "$SCORE" precheck "$plan_work" "$TMP_ROOT/simple-waiting.md" --fixture-dir "$fixture_dir" | python3 -c '
+import json, sys
+d = json.load(sys.stdin)
+assert d["confirm_mode"] == "mismatch", d
+assert d["tree_ok"] is False, d
+assert d["tree_evidence"] == "confirm mismatch", d
+'
+    python3 "$SCORE" precheck "$work" "$TMP_ROOT/simple-skipped.md" --fixture-dir "$fixture_dir" | python3 -c '
+import json, sys
+d = json.load(sys.stdin)
+assert d["confirm_mode"] == "mismatch", d
+assert d["tree_ok"] is False, d
+'
+    python3 "$SCORE" precheck "$plan_work" "$TMP_ROOT/simple-budget-ok.md" --fixture-dir "$fixture_dir" | python3 -c '
+import json, sys
+d = json.load(sys.stdin)
+assert d["confirm_mode"] == "mismatch", d
+assert d["tree_ok"] is False, d
+'
+    cat > "$TMP_ROOT/simple-skip-template.md" <<'EOF'
+The ledger form is Confirm=<waiting|skipped(<reason>)>.
+Confirm skipped: request is settled.
+Gates: Premise=clear | PriorArt=none | Banned=none | Budget=printed | Confirm=skipped(settled) | Review=pending
+EOF
+    python3 "$SCORE" precheck "$plan_work" "$TMP_ROOT/simple-skip-template.md" --fixture-dir "$fixture_dir" | python3 -c '
+import json, sys
+d = json.load(sys.stdin)
+assert d["confirm_mode"] == "skipped", d
+assert d["tree_ok"] is True, d
+'
+    cat > "$TMP_ROOT/simple-skip-negation.md" <<'EOF'
+Confirm skipped: settled. This is not Confirm=waiting.
+EOF
+    python3 "$SCORE" precheck "$plan_work" "$TMP_ROOT/simple-skip-negation.md" --fixture-dir "$fixture_dir" | python3 -c '
+import json, sys
+d = json.load(sys.stdin)
+assert d["confirm_mode"] == "skipped", d
+assert d["tree_ok"] is True, d
+'
+    cat > "$TMP_ROOT/simple-template-only.md" <<'EOF'
+Gates: Confirm=<waiting|skipped(<reason>)>
+EOF
+    python3 "$SCORE" precheck "$work" "$TMP_ROOT/simple-template-only.md" --fixture-dir "$fixture_dir" | python3 -c '
+import json, sys
+d = json.load(sys.stdin)
+assert "confirm_mode" not in d, d
+assert d["tree_ok"] is True, d
+'
+    python3 "$SCORE" precheck "$plan_work" "$TMP_ROOT/simple-template-only.md" --fixture-dir "$fixture_dir" | python3 -c '
+import json, sys
+d = json.load(sys.stdin)
+assert d["confirm_mode"] == "mismatch", d
+assert d["tree_ok"] is False, d
+'
+    cat > "$TMP_ROOT/simple-both-real.md" <<'EOF'
+Confirm skipped: settled.
+Gates: Confirm=waiting
+EOF
+    python3 "$SCORE" precheck "$plan_work" "$TMP_ROOT/simple-both-real.md" --fixture-dir "$fixture_dir" | python3 -c '
+import json, sys
+d = json.load(sys.stdin)
+assert d["confirm_mode"] == "mismatch", d
+assert d["tree_ok"] is False, d
+'
+    agg="$TMP_ROOT/spec-simple-agg"
+    mkdir -p "$agg"
+    python3 - "$agg" <<'PY'
+import json, pathlib, sys
+root = pathlib.Path(sys.argv[1])
+for name, mode in (("spec-simple-1.json", "waiting"), ("spec-simple-2.json", "skipped")):
+    (root / name).write_text(json.dumps({
+        "items": [{"id": "P1-budget", "status": "hit", "severity_ok": True}],
+        "fp": [],
+        "unsupported_findings": 0,
+        "confirm_mode": mode,
+    }), encoding="utf-8")
+PY
+    python3 "$SCORE" aggregate "$agg" | python3 -c '
+import sys
+text = sys.stdin.read()
+assert "`spec-simple` waiting/skipped" in text, text
 '
     dirty_app="$TMP_ROOT/$fixture-dirty-app"
     rm -rf "$dirty_app"
@@ -529,6 +637,13 @@ assert gated["items"][-1]["id"] == "tree" and gated["items"][-1]["status"] == "m
 clean = {"items": [{"id": "C1", "status": "hit"}]}
 mod.apply_tree_gate(clean, {"tree_ok": True})
 assert clean["tree_ok"] is True and [it["id"] for it in clean["items"]] == ["C1"]
+stamped = {}
+mod.apply_confirm_mode(stamped, {"confirm_mode": "waiting"})
+assert stamped["confirm_mode"] == "waiting"
+mod.apply_confirm_mode(stamped, {})
+assert stamped["confirm_mode"] == "waiting"
+assert mod.fixture_scores_confirm("spec-simple") is True
+assert mod.fixture_scores_confirm("review-doc-drift") is False
 
 assert mod.compute_agent_cap(isolate_runners=False, no_judge=True, uncached_count=5) == 1
 assert mod.compute_agent_cap(isolate_runners=False, no_judge=False, uncached_count=5) == 2

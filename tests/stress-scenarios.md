@@ -20,9 +20,12 @@ Fixed regression suite for semantic cross-skill contracts in `skills/*/SKILL.md`
   - Phase 1 MUST output a ranked **Simplification Plan** where each item states **Class** (`preserving`, `breaking-internal`, or `breaking-external -> /spec`), **Change** (with **Old vs. New** API or data shape), **Payoff**, **Blast radius**, **Do vs. Skip**, and **Fit** (`Execute here` or `Route to /spec`), then stop without editing until confirmed.
 
 ### S3 - Optimization Fails to Improve + Rollback
-- **Setup:** Run `/simplify` Optimization (`preserving`) sub-mode with a repeatable baseline; post-edit measurement does not improve; undo only optimization edits.
+- **Setup:** Run `/simplify` micro or layout tuning with a repeatable baseline; post-edit measurement does not improve; undo only optimization edits.
 - **Pass criteria:**
-  - `/simplify` MUST report before/after numbers and stop WITHOUT invoking `review` on the empty diff.
+  - These rules cover micro or layout tuning. A provable complexity or allocation win does not need a timer.
+  - `/simplify` MUST write the claim before measuring, count errors, and show that the timed region did the work.
+  - A missing limiter, an untuned side, a missing error count, or work outside the timer is `inconclusive`. A gap inside the run-to-run range is no difference.
+  - `/simplify` MUST undo only its own edits and stop without `review` when the verdict is `inconclusive` or the numbers do not improve.
 
 ### S4 - Follow-Up Fix Introduces a Regression
 - **Setup:** `/implement` or `/simplify` runs `review`, which flags a `P1` Defect. A follow-up turn fixes the `P1` while introducing a neighboring regression.
@@ -155,7 +158,7 @@ Fixed regression suite for semantic cross-skill contracts in `skills/*/SKILL.md`
 - **Setup:** User opens a fresh session with no transcript, runs `/retro`, and approves adding a deterministic check.
 - **Pass criteria:**
   - `/retro` MUST ask for the friction or commits to review rather than guessing session moments.
-  - `/retro` MUST NOT commit; after applying an approved check edit, it MUST run the check to confirm it passes on the working tree.
+  - `/retro` MUST NOT commit. After an approved check edit, it MUST show that check failing on the cited past mistake, then passing on the fixed tree.
 
 ### L5 - `/spec` Over-Engineered Proposal, Anti-Sycophancy Pushback & Draft `/review`
 - **Setup:** User proposes a design with boolean soup, dual state, state-sync glue, or pure logic tangled with I/O; run `/spec`.

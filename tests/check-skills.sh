@@ -212,7 +212,7 @@ required_terms = {
     "brainstorm": ["Delete-First"],
     "debug": ["Symptom at", "Origin at", "unreproduced"],
     "implement": ["git stash", "Prerequisite", "Do not transplant", "tickets", "Unplanned additions"],
-    "retro": ["No lesson", "commit"],
+    "retro": ["No lesson", "commit", "cited past mistake", "fail-then-pass"],
     "review": ["Defects", "Advisory", "Challenges", "LGTM", "[vs. plan]", "lockfiles", "Empty input", "Sketch:"],
     "simplify": ["breaking-external", "breaking-internal", "Pain diagnosis", "git blame", "Phase 1", "--numstat"],
     "spec": ["secrets", "PII", "Surface Budget", "Non-Goals"],
@@ -228,6 +228,17 @@ for skill_file in sorted(glob.glob(os.path.join(root, "skills", "*", "SKILL.md")
         for term in required_terms[skill_name]:
             if term not in skill_text:
                 fail(f"{skill_name}: missing required contract term '{term}'")
+    ref_terms = {
+        "simplify": {"modes.md": ["inconclusive", "limiter"]},
+    }
+    wanted_refs = ref_terms.get(skill_name, {})
+    for ref_name, terms in wanted_refs.items():
+        ref_path = os.path.join(os.path.dirname(skill_file), "references", ref_name)
+        with open(ref_path, "r", encoding="utf-8") as fh:
+            ref_text = fh.read()
+        for term in terms:
+            if term not in ref_text:
+                fail(f"{skill_name}/{ref_name}: missing required contract term '{term}'")
     for ref_file in sorted(glob.glob(os.path.join(os.path.dirname(skill_file), "references", "*.md"))):
         check_markdown_budgets(ref_file, f"{skill_name}/{os.path.basename(ref_file)}", is_skill=False)
 

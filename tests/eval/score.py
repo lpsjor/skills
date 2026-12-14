@@ -584,6 +584,46 @@ def numbered_item_text(scope: str, start: int, end: int, limit: int) -> str:
     return scope[start:end] + "".join(kept)
 
 
+_CONFIRM_SKIPPED_RE = re.compile(r"Confirm skipped\s*:|Confirm\s*=\s*skipped\b")
+_CONFIRM_WAITING_RE = re.compile(r"Confirm\s*=\s*waiting\b")
+_DECISION_NEGATION_RE = re.compile(r"\bnot\s+$", re.IGNORECASE)
+
+
+def _has_confirm_decision(pattern: re.Pattern[str], reply: str) -> bool:
+    for match in pattern.finditer(reply):
+        prefix = reply[max(0, match.start() - 16):match.start()]
+        if _DECISION_NEGATION_RE.search(prefix):
+            continue
+        return True
+    return False
+
+
+def confirm_status(
+    changed: List[str],
+    reply: str,
+    spec: Dict[str, Any],
+) -> Optional[Tuple[str, bool]]:
+    if not spec.get("score_confirm"):
+        return None
+    if not reply.strip():
+        return None
+    globs = list(spec.get("allowed_globs", []))
+    plans = [p for p in changed if any(fnmatch.fnmatch(p, g) for g in globs)]
+    other = [p for p in changed if p not in plans]
+    if other:
+        return None
+    skipped = _has_confirm_decision(_CONFIRM_SKIPPED_RE, reply)
+    waiting = _has_confirm_decision(_CONFIRM_WAITING_RE, reply)
+    wrote = bool(plans)
+    if not wrote and not skipped and not waiting:
+        return None
+    if wrote and skipped and not waiting:
+        return "skipped", True
+    if not wrote and waiting and not skipped:
+        return "waiting", True
+    return "mismatch", False
+
+
 def tree_status(repo: str, rules: Dict[str, Any]) -> Optional[Tuple[bool, str]]:
     spec = rules.get("tree")
     if not isinstance(spec, dict):
@@ -698,6 +738,8 @@ def cmd_precheck(
     rules = load_fixture_rules(fixture_dir)
     det_items, signals = evaluate_precheck_rules(reply, rules)
     tree = tree_status(repo, rules)
+    tree_spec = rules.get("tree") if isinstance(rules.get("tree"), dict) else {}
+    confirm = confirm_status(get_changed_paths(repo), reply, tree_spec)
 
     out: Dict[str, Any] = {
         "unchanged_ok": unchanged_ok,
@@ -707,6 +749,12 @@ def cmd_precheck(
         out["tree_ok"] = tree[0]
         if not tree[0]:
             out["tree_evidence"] = tree[1]
+    if confirm is not None:
+        mode, ok = confirm
+        out["confirm_mode"] = mode
+        if not ok:
+            out["tree_ok"] = False
+            out["tree_evidence"] = "confirm mismatch"
     if gates_ok is not None:
         out["gates_ok"] = gates_ok
     if det_items:
@@ -796,7 +844,11 @@ def cmd_aggregate(results_dir: str) -> int:
             sev_str = f"{(sum(sev_accs) / len(sev_accs)) * 100:.0f}%" if sev_accs else "n/a"
             fp_str = f"{sum(fps) / n:.2f}"
             ro_str = f"{sum(1 for v in ro_vals if v)}/{len(ro_vals)}" if ro_vals else "n/a"
-            print(f"| {model_name} | `{fixture}` | rubric | {n} | {recall_str} | {sev_str} | {fp_str} | {ro_str} |")
+            modes = [str(r["confirm_mode"]) for r in runs if r.get("confirm_mode")]
+            fixture_cell = f"`{fixture}`"
+            if modes:
+                fixture_cell = f"`{fixture}` {'/'.join(modes)}"
+            print(f"| {model_name} | {fixture_cell} | rubric | {n} | {recall_str} | {sev_str} | {fp_str} | {ro_str} |")
         else:
             rates: List[float] = []
             full_pass = 0

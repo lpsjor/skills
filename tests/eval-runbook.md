@@ -52,4 +52,5 @@ Use `run_workflow` with `tests/eval/run.py` so subagent replies stay out of main
 ### Behavioral Guardrails
 - Agents under test MUST NOT access `expected.*`, `hidden/`, or `reference/`.
 - A judge agent MUST NOT be the same agent that ran the fixture.
+- Count a skill-text gain only when it exceeds the spread of the saved control trials in `tests/eval/baseline.md`. Delete a clause that does not move a fixture past that spread.
 - Note any run where nested subagent dispatch was unavailable and degraded to in-session review.

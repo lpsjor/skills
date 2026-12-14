@@ -20,8 +20,14 @@ Use these rules when Phase 1 classifies work as `preserving` or targets document
 ## 3. Optimization (`preserving`)
 - Preserve behavior and skip Pain diagnosis.
 - **Micro or layout tuning:** Require a repeatable baseline measurement before editing.
-  - If post-edit numbers fail to improve, undo only your own edits, report before/after numbers, and stop without `review`.
+  - Write the claim sentence before measuring.
+  - Count errors. Show the timed region did the work.
+  - Alternate sides on a comparison. A gap inside the run-to-run range is no difference.
+  - Name the limiter, or mark the verdict `inconclusive`.
+  - An untuned side, a missing error count, or work outside the timer is `inconclusive`.
+  - If the verdict is `inconclusive` or the numbers do not improve, undo only your own edits, report the verdict, and stop without `review`.
 - **Provable complexity or allocation win:** For provable `O(N^2)->O(N)`, N+1 removal, or hot-path allocation/GC wins:
+  - A proof does not need a timer.
   - Report before/after proof, verify tests, and run `review` only by Phase 2 step 6 in `skills/simplify/SKILL.md`.
 
 ## 4. Doc Simplification
