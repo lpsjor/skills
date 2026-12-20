@@ -10,7 +10,6 @@ body:
         - /brainstorm
         - /simplify
         - /spec
-        - /tickets
         - /implement
         - /review
         - /refactor

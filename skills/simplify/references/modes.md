@@ -6,7 +6,7 @@ Use these rules when Phase 1 classifies work as `preserving` or targets document
 - Preserve observable behavior and public interfaces; write a 3-line **Pain diagnosis** first.
 - Check unused internal whole-unit deletions first; delete unasked only when provably unused or redundant.
 - Fix data shape first, separate pure logic from I/O, collapse shallow internal layers, and split God units.
-- Follow `review/references/slop-catalog.md`; prefer clarity over brevity and avoid single-use helper fragmentation.
+- Follow `../review/references/slop-catalog.md`; prefer clarity over brevity and avoid single-use helper fragmentation.
 - Print a 3-line target shape and wait for confirmation before multi-file internal architectural reorganization.
 - If a non-breaking root cause lives outside target scope, stop and ask whether to expand scope or proceed locally.
 - If root cause requires breaking a public API or mode, stop and reclassify as `breaking-internal` or `breaking-external -> /spec`.
@@ -15,7 +15,7 @@ Use these rules when Phase 1 classifies work as `preserving` or targets document
 
 ## 2. Mechanical Rename (`preserving`)
 - Skip Pain diagnosis; preserve behavior and structure; update all references exhaustively; verify once.
-- Run `review` only by Phase 2 step 6 in `skills/simplify/SKILL.md`.
+- Run `review` only by Phase 2 step 6 in `simplify/SKILL.md`.
 
 ## 3. Optimization (`preserving`)
 - Preserve behavior and skip Pain diagnosis.
@@ -28,7 +28,7 @@ Use these rules when Phase 1 classifies work as `preserving` or targets document
   - If the verdict is `inconclusive` or the numbers do not improve, undo only your own edits, report the verdict, and stop without `review`.
 - **Provable complexity or allocation win:** For provable `O(N^2)->O(N)`, N+1 removal, or hot-path allocation/GC wins:
   - A proof does not need a timer.
-  - Report before/after proof, verify tests, and run `review` only by Phase 2 step 6 in `skills/simplify/SKILL.md`.
+  - Report before/after proof, verify tests, and run `review` only by Phase 2 step 6 in `simplify/SKILL.md`.
 
 ## 4. Doc Simplification
 - Apply two-stage minimalism to target Markdown: delete zero-value paragraphs and unify duplicated facts.

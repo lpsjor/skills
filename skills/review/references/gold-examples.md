@@ -29,7 +29,7 @@
    - **Verify:** `pytest tests/test_limiter.py`
    - **Skip:** Future Redis backend requires adding a 1-method `Protocol` later.
 
-Gates: Scope=diff | Isolation=subagent | Tracks=pass0,doc,code-diff | Unsupported=1
+**Audit Scope:** Diff reviewed via subagent (Pass 0, Doc, Code/Diff); 1 unsupported finding dropped.
 ```
 
 ## Caller-Side P1 Verification Example

@@ -11,7 +11,7 @@ You MUST NOT rely on globally installed slash commands (`~/.claude/skills/`, `~/
 2. **Blind Contract Audit (Subagent A — No Diff Context; Final Pre-Merge Gate Only):**
    - Run this step ONLY at final branch / pre-merge gates, never after routine edits.
    - Dispatch ONE fresh read-only subagent with zero prior context and zero git diff access (never split into multiple batches).
-   - Scope the audit to scenarios in `<repo>/tests/stress-scenarios.md` touching skills modified in `master..HEAD` plus skills without behavioral eval fixtures (`retro`, `tickets`), reading ONLY those `<repo>/skills/<name>/SKILL.md` files and `<repo>/tests/stress-scenarios.md`. Report `PASS` or `FAIL` for each scoped scenario with `file:line` evidence for each failure.
+   - Scope the audit to scenarios in `<repo>/tests/stress-scenarios.md` touching skills modified in `master..HEAD` plus skills without behavioral eval fixtures (`retro`), reading ONLY those `<repo>/skills/<name>/SKILL.md` files and `<repo>/tests/stress-scenarios.md`. Report `PASS` or `FAIL` for each scoped scenario with `file:line` evidence for each failure.
 3. **Blind Diff `/review` (Subagent B — Final Pre-Merge Gate Only, When `HEAD != master`):**
    - Dispatch ONE separate fresh read-only subagent (you MUST NOT reuse Subagent A) reading `<repo>/skills/review/SKILL.md` on `master..HEAD`.
 4. **Stop Gate:**

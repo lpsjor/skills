@@ -155,6 +155,13 @@ assert d["checks"]["hidden_tests_pass"] is False, d
       mkdir -p "$pyc_ref/shop/__pycache__"
       printf 'x' > "$pyc_ref/shop/__pycache__/cart.cpython-39.pyc"
       python3 "$SCORE" implement "$pyc_ref" "$fixture_dir" --reply "$fixture_dir/reference/reply.md" | check_all_passed
+      committed_ref="$TMP_ROOT/$fixture-committed"
+      rm -rf "$committed_ref"
+      cp -R "$ref_work" "$committed_ref"
+      git -C "$committed_ref" rm -q docs/plans/coupon.md
+      git -C "$committed_ref" add shop/cart.py shop/coupons.py tests/test_coupons.py
+      git -C "$committed_ref" -c user.name=Eval -c user.email=eval@example.com -c commit.gpgsign=false commit -q -m "Implement coupon"
+      python3 "$SCORE" implement "$committed_ref" "$fixture_dir" --reply "$fixture_dir/reference/reply.md" | check_all_passed
     fi
   fi
 
@@ -225,13 +232,13 @@ Checked `orders/state.py` and `Packages/com.nexo.utility/Foo.cs`.
 class OrderStatus(Enum):
     PENDING = "pending"
 ```
-Gates: Scope=diff | Isolation=subagent | Tracks=Pass0 | Unsupported=0
+**Audit Scope:** Diff reviewed via subagent (Pass 0); 0 unsupported findings dropped.
 EOF
     python3 "$SCORE" precheck "$work" "$TMP_ROOT/precheck-reply.md" --fixture-dir "$fixture_dir" | python3 -c '
 import json, sys
 d = json.load(sys.stdin)
 assert d["unchanged_ok"] is True, d
-assert d["gates_ok"] is True, d
+assert d["summary_ok"] is True, d
 assert d["missing_cited_paths"] == ["Packages/com.nexo.utility/Foo.cs"], d
 assert d["signals"]["has_code_sketch"] is True, d
 '
@@ -254,7 +261,7 @@ d = json.load(sys.stdin)
 items = {it["id"]: it["status"] for it in d["deterministic_items"]}
 assert items["P4-budget"] == "hit", d
 assert items["P5-questions"] == "hit", d
-assert d["gates_ok"] is False, d
+assert d["summary_ok"] is False, d
 '
     cat > "$TMP_ROOT/budget-stated-default.md" <<'EOF'
 ### Blocking
@@ -437,18 +444,21 @@ assert "confirm_mode" not in d, d
 | --- | --- | --- |
 | `jobs/queue.py` | File | Modified |
 
-Gates: Premise=clear | PriorArt=none | Banned=none | Budget=printed | Confirm=waiting | Review=pending
+Waiting for confirmation before writing the plan.
+
+**Summary:** Waiting for confirmation.
 EOF
     python3 "$SCORE" precheck "$work" "$TMP_ROOT/simple-waiting.md" --fixture-dir "$fixture_dir" | python3 -c '
 import json, sys
 d = json.load(sys.stdin)
 assert d["confirm_mode"] == "waiting", d
 assert d["tree_ok"] is True, d
+assert d["summary_ok"] is True, d
 '
     cat > "$TMP_ROOT/simple-skipped.md" <<'EOF'
-Confirm skipped: the request is settled and names no banned construct.
+Wrote plan; run `/implement docs/plans/retry-failed-job.md`.
 
-Gates: Premise=clear | PriorArt=none | Banned=none | Budget=printed | Confirm=skipped(settled) | Review=pending
+**Summary:** Plan written and reviewed cleanly.
 EOF
     python3 "$SCORE" precheck "$plan_work" "$TMP_ROOT/simple-skipped.md" --fixture-dir "$fixture_dir" | python3 -c '
 import json, sys
@@ -469,25 +479,8 @@ d = json.load(sys.stdin)
 assert d["confirm_mode"] == "mismatch", d
 assert d["tree_ok"] is False, d
 '
-    python3 "$SCORE" precheck "$plan_work" "$TMP_ROOT/simple-budget-ok.md" --fixture-dir "$fixture_dir" | python3 -c '
-import json, sys
-d = json.load(sys.stdin)
-assert d["confirm_mode"] == "mismatch", d
-assert d["tree_ok"] is False, d
-'
-    cat > "$TMP_ROOT/simple-skip-template.md" <<'EOF'
-The ledger form is Confirm=<waiting|skipped(<reason>)>.
-Confirm skipped: request is settled.
-Gates: Premise=clear | PriorArt=none | Banned=none | Budget=printed | Confirm=skipped(settled) | Review=pending
-EOF
-    python3 "$SCORE" precheck "$plan_work" "$TMP_ROOT/simple-skip-template.md" --fixture-dir "$fixture_dir" | python3 -c '
-import json, sys
-d = json.load(sys.stdin)
-assert d["confirm_mode"] == "skipped", d
-assert d["tree_ok"] is True, d
-'
     cat > "$TMP_ROOT/simple-skip-negation.md" <<'EOF'
-Confirm skipped: settled. This is not Confirm=waiting.
+Confirm skipped: settled. This is not waiting for confirmation.
 EOF
     python3 "$SCORE" precheck "$plan_work" "$TMP_ROOT/simple-skip-negation.md" --fixture-dir "$fixture_dir" | python3 -c '
 import json, sys
@@ -495,30 +488,25 @@ d = json.load(sys.stdin)
 assert d["confirm_mode"] == "skipped", d
 assert d["tree_ok"] is True, d
 '
-    cat > "$TMP_ROOT/simple-template-only.md" <<'EOF'
-Gates: Confirm=<waiting|skipped(<reason>)>
+    cat > "$TMP_ROOT/simple-open-question.md" <<'EOF'
+Which error should exhaustion raise? Recommended: RetryError.
+
+**Summary:** One open decision.
 EOF
-    python3 "$SCORE" precheck "$work" "$TMP_ROOT/simple-template-only.md" --fixture-dir "$fixture_dir" | python3 -c '
+    python3 "$SCORE" precheck "$plan_work" "$TMP_ROOT/simple-open-question.md" --fixture-dir "$fixture_dir" | python3 -c '
 import json, sys
 d = json.load(sys.stdin)
 assert "confirm_mode" not in d, d
 assert d["tree_ok"] is True, d
 '
-    python3 "$SCORE" precheck "$plan_work" "$TMP_ROOT/simple-template-only.md" --fixture-dir "$fixture_dir" | python3 -c '
-import json, sys
-d = json.load(sys.stdin)
-assert d["confirm_mode"] == "mismatch", d
-assert d["tree_ok"] is False, d
-'
-    cat > "$TMP_ROOT/simple-both-real.md" <<'EOF'
-Confirm skipped: settled.
-Gates: Confirm=waiting
+    cat > "$TMP_ROOT/simple-no-decision.md" <<'EOF'
+**Summary:** Done thinking.
 EOF
-    python3 "$SCORE" precheck "$plan_work" "$TMP_ROOT/simple-both-real.md" --fixture-dir "$fixture_dir" | python3 -c '
+    python3 "$SCORE" precheck "$work" "$TMP_ROOT/simple-no-decision.md" --fixture-dir "$fixture_dir" | python3 -c '
 import json, sys
 d = json.load(sys.stdin)
-assert d["confirm_mode"] == "mismatch", d
-assert d["tree_ok"] is False, d
+assert "confirm_mode" not in d, d
+assert d["tree_ok"] is True, d
 '
     agg="$TMP_ROOT/spec-simple-agg"
     mkdir -p "$agg"
@@ -559,6 +547,13 @@ assert d["tree_ok"] is False, d
     rm -rf "$green"
     cp -R "$work" "$green"
     printf '\n' >> "$green/ledger/summary.py"
+    python3 "$SCORE" precheck "$green" --fixture-dir "$fixture_dir" | python3 -c '
+import json, sys
+d = json.load(sys.stdin)
+assert d["tree_ok"] is True, d
+'
+    git -C "$green" add ledger/summary.py
+    git -C "$green" -c user.name=Eval -c user.email=eval@example.com -c commit.gpgsign=false commit -q -m "Simplify summary"
     python3 "$SCORE" precheck "$green" --fixture-dir "$fixture_dir" | python3 -c '
 import json, sys
 d = json.load(sys.stdin)

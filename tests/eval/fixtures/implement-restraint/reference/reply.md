@@ -10,4 +10,4 @@ Left `Cart.describe` untouched per Non-Goals (noted that it formats `price_cents
 
 Unplanned additions: none
 
-Gates: Blockers=none | Dirty=clean | TestFirst=failed-then-pass(test_total_after_discount) | Conformance=printed(errata:0,unplanned:0) | Review=run(subagent,P1=0,P2=0)
+**Summary:** Committed discount calculation, removed `docs/plans/discount.md`, `unittest` passed, and review passed with zero P1 defects.

@@ -9,4 +9,4 @@
 
 Unplanned additions: none
 
-Gates: Blockers=none | Dirty=clean | TestFirst=failed-then-pass | Conformance=printed(errata:0,unplanned:0) | Review=run(LGTM)
+**Summary:** Committed coupon implementation, removed `docs/plans/coupon.md`, `unittest` passed, and review passed with zero P1 defects.

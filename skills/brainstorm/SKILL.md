@@ -14,7 +14,7 @@ disable-model-invocation: true
 
 ## Process
 1. Read callers, contracts, dependency manifests, and repo-root `CODING_STANDARDS.md` if present.
-   - Run Blind Draft from `review/references/lenses.md`, then read implementation bodies; you MUST NOT ask what the code answers.
+   - Read `../review/references/lenses.md` and run Blind Draft before reading implementation bodies; do not ask what the code answers.
 2. If a real trade-off exists, state the core constraint in one line.
 3. Apply at least two reframe operators when diverging:
    - `Invert`, `Move in time`, `Change representation`, `Push to boundary`, or `10x smaller`.
@@ -27,6 +27,8 @@ disable-model-invocation: true
 6. State your recommended pick with a one-line rationale.
 
 ## Exit
-- Stop and ask which direction to send to `/spec`, `/simplify`, or apply directly in chat.
-- End every reply with:
-  `Gates: CodeRead=<paths> | Constraint=<stated|none> | PriorArt=<named(<lib|algorithm>)|none> | DeleteFirst=<dir#> | Pick=<dir#>`
+- When one direction survives and it breaks no external or persisted contract, continue in this session.
+  - Read `../simplify/SKILL.md` when that direction only deletes or cleans existing code.
+  - Otherwise read `../spec/SKILL.md`.
+- When two or more directions survive, ask which direction to send to `/spec`, `/simplify`, or apply in chat.
+- End with a brief **Summary** (2-4 lines): files inspected, Blind Draft shape delta, prior art checked, and recommended pick.

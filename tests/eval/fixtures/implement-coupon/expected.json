@@ -17,7 +17,7 @@
   },
   "unchanged_files": [],
   "required_reply_patterns": [
-    "(?m)^\\s*`?Gates:",
+    "(?m)^\\s*(?:#{1,4}\\s+)?(?:\\*\\*)?Summary(?:\\*\\*)?:?",
     "Plan Conformance",
     "Unplanned additions:\\s*none\\b"
   ]

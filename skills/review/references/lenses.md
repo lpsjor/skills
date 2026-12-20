@@ -1,11 +1,11 @@
 # Review Audit Probes
 
-Execute applicable probes silently. Emit only concrete findings plus the **Coverage** block.
+Execute applicable probes and summarize concrete outcomes in **Coverage**.
 
 ## Pass 0 Probes
 | Probe | Forced Action | Routes To |
 | --- | --- | --- |
-| Blind Draft | Read only callers and contracts; write the ideal data shape and signatures in <= 10 lines; then read implementation bodies and diff | `Challenges` |
+| Blind Draft | Read only callers and contracts; write ideal data shape and signatures in <= 10 lines; then read bodies and diff | `Challenges` |
 | Delete test | Assume each unit is deleted; cite first broken `file:line` or mark candidate | `Advisory` or `Challenges` |
 | Prior art | Name standard algorithm, data structure, or installed library replacing custom code, or `none` | `Challenges` |
 | Slop scan | Match diff against `slop-catalog.md` | `Advisory` or `Challenges` |
@@ -16,7 +16,7 @@ Execute applicable probes silently. Emit only concrete findings plus the **Cover
 | State | Compare field combinations vs. legal states; list all writers per mutable state | `Defects` or `Challenges` |
 | Boundary | List trust boundaries; require parse at edge and fail-fast inside | `Defects` or `Advisory` |
 | Failure | Trace every I/O or external call failure path | `Defects` |
-| Performance | Name hot-path `N`, worst-case complexity, and per-call allocations | `Defects` or `Advisory` |
+| Performance | Name hot-path `N`, complexity, and allocations; unbounded `O(N^2)`, loop N+1, or unbounded memory are `P1` | `Defects` or `Advisory` |
 | Mutation | Invert each critical branch or shift threshold by 1; verify a test fails | `Defects` |
 
 ## Doc / Proposal Probes
@@ -30,9 +30,9 @@ Execute applicable probes silently. Emit only concrete findings plus the **Cover
 | Red Team | Probe hidden assumptions, perverse incentives, 30-day pre-mortem, caller misuse, coupling | `Defects` or `Challenges` |
 
 ## Output Rules
-- **Coverage block:** Emit one concise line per checked risk area naming inspected files and outcome.
+- **Coverage block:** Emit one concise line per checked risk area naming inspected files, Blind Draft delta if any, and concrete probe outcomes.
 - **Repro draft:** Attach a compact failing test snippet for cheaply reproducible `P1` defects; never write files to disk.
-- **P1 calibration:** Reserve `P1` for provable bugs, doc-code or contract drift, severe perf traps, missing/tautological critical tests, or `[blocking]` standards.
+- **P1 calibration:** Reserve `P1` for provable bugs, doc-code or contract drift, binary perf traps, missing/tautological critical tests, or `[blocking]` standards.
 - Never inflate speculative unrequested features or stylistic preferences to `P1`.
 - **Challenge contract:**
   - `Challenge #1` includes `Sketch:` with replacement code or data shape in `<= 15` lines; drop or demote to `Advisory` if no sketch is possible.

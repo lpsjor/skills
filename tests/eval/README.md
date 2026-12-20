@@ -15,13 +15,13 @@ Each directory under `tests/eval/fixtures/<id>/` defines one isolated git reposi
 - `prompt.md`: Header lines (`skill: <name|none>`, optional `readonly: true`, optional `check_citations: true`), a blank line, and the exact user message.
 - `expected.md`: Judge rubric for rubric fixtures. Positive requirements use IDs (`D1`, `C1`); negative rules (`FP1`, `FP-guard`) count as false positives when violated.
 - `precheck.json`: Optional output-shape checks (`deterministic_items`) and factual `signals`. `selftest.sh` allows only shape ids (`P1-budget`, `P4-budget`, `P5-questions`). A hit MUST mean the reply has that shape. It MUST NOT be read as a correct finding. Claim checks stay in `expected.md` for the judge. `P1-budget` and `P4-budget` MUST match a heading that contains `surface budget`.
-- `precheck.json` `tree`: Optional tree gate. It is not a shape hit. `score.py` sets `tree_ok`. A false gate adds rubric item `tree` with status `miss`. `spec-simple` allows an empty tree or paths matching `docs/plans/*.md`. With a reply, `score_confirm` sets `confirm_mode` to `waiting` or `skipped`. A mismatch fails `tree_ok`. `simplify-insight` requires a change to `ledger/summary.py` and a passing `python3 -m unittest discover -s tests -t .`.
-- `expected.json`: Deterministic scorer config with required `"mode"` (`"implement"`, `"debug"`, or `"stop"`).
+- `precheck.json` `tree`: Optional tree gate. It is not a shape hit. `score.py` sets `tree_ok`. A false gate adds rubric item `tree` with status `miss`. `spec-simple` allows an empty tree or paths matching `docs/plans/*.md`. With a reply, `score_confirm` sets `confirm_mode` to `waiting` for an empty tree plus a waiting decision, or `skipped` for a plan file plus a skipped decision. Neither decision stays unscored. A mismatch fails `tree_ok`. `simplify-insight` requires a change to `ledger/summary.py` (uncommitted or committed on top of `eval-base`) and a passing `python3 -m unittest discover -s tests -t .`.
+- `expected.json`: Deterministic scorer config with required `"mode"` (`"implement"`, `"debug"`, or `"stop"`). `implement` and `debug` diff against the `eval-base` tag so auto-committed changes and deleted completed `docs/plans/*.md` files score cleanly.
 - `hidden/`: Hidden unit tests copied only during scoring. Agents under test MUST NOT read this directory.
 - `reference/`: Minimal passing solution overlay used by `selftest.sh`.
 
 ## Authoring Rules
 - Fixtures MUST use Python 3.9 and the Python standard library only.
 - Fixture code MUST NOT contain comments, docstrings, or identifiers that hint at seeded defects (`bug`, `race`, `slop`, `todo` are forbidden).
-- `setup-fixture.sh <fixture-id> <dest-dir>` builds a deterministic git repository in an empty or new directory.
+- `setup-fixture.sh <fixture-id> <dest-dir>` builds a deterministic git repository tagged `eval-base` in an empty or new directory.
 - `selftest.sh` MUST pass before merging any fixture or scorer change.

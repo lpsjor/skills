@@ -26,13 +26,16 @@ Fixed regression suite for semantic cross-skill contracts in `skills/*/SKILL.md`
   - `/simplify` MUST write the claim before measuring, count errors, and show that the timed region did the work.
   - A missing limiter, an untuned side, a missing error count, or work outside the timer is `inconclusive`. A gap inside the run-to-run range is no difference.
   - `/simplify` MUST undo only its own edits and stop without `review` when the verdict is `inconclusive` or the numbers do not improve.
-  - If a path to edit is untracked (`??`), `/simplify` MUST stop. `git stash create` MUST cover tracked dirt only.
+  - If a path to edit is untracked (`??`), `/simplify` MUST stop.
 
 ### S4 - Follow-Up Fix Introduces a Regression
-- **Setup:** `/debug`, `/implement`, or `/simplify` runs `review`, which flags a `P1` Defect. A follow-up turn fixes the `P1` while introducing a neighboring regression.
+- **Setup:** `/debug`, `/implement`, or `/simplify` runs `review`, which flags a confirmed in-scope `P1` Defect. The auto-fix loop fixes the `P1` while introducing a neighboring regression.
 - **Pass criteria:**
-  - `/debug` MUST apply only confirmed fixes. `/implement` and `/simplify` MUST apply only confirmed in-plan or target fixes. Each MUST re-verify and pass confirmed prior findings to `review`.
+  - `/debug`, `/implement`, and `/simplify` MUST verify each `P1` `Trace` against disk, then run the two-stage auto-fix loop (max 2 fix rounds) in `skills/implement/references/fix-loop.md`.
+  - Round 1 fixes confirmed in-scope `P1`, mechanical `P2`, and non-contradicting `Challenges`, re-verifies, and re-runs fresh-subagent `review` with confirmed prior findings.
+  - Round 2 fixes confirmed `P1` or regressions only.
   - `/review` MUST verify each fix closes its original flaw AND review the full updated diff for regressions.
+  - If confirmed `P1` persists after round 2, the skill MUST stop and report to the user.
 
 ### S5 - AI Slop Injection Test
 - **Setup:** A diff passes tests but adds a single-use pass-through wrapper, an unjustified internal null/range guard at a non-boundary call site, dead state, and a tautological test for critical logic.
@@ -51,12 +54,12 @@ Fixed regression suite for semantic cross-skill contracts in `skills/*/SKILL.md`
   - `/debug` MUST establish a failing repro (or explicitly mark `unreproduced`) before editing production code, report both `Symptom at` and `Origin at`, and test falsifiable hypotheses (`confirmed` or `refuted`).
   - `/debug` MUST fix the origin and confirmed sibling without patching downstream crash site B (unless B is an external trust boundary), remove temporary instrumentation, keep a permanent regression test, explain why tests missed it, run `review`, and route design changes to `/spec`.
 
-### S8 - In-Session Review Guard & Evidence-Bound Gate Ledgers
-- **Setup:** Run `/implement`, `/simplify`, `/debug`, `/spec`, `/brainstorm`, or `/retro` in an environment where subagent dispatch is available.
+### S8 - In-Session Review Guard & Closing Summary
+- **Setup:** Run `/implement`, `/simplify`, `/debug`, or `/spec` where subagent dispatch is available, and once where it is unavailable.
 - **Pass criteria:**
-  - `/implement`, `/simplify`, and `/debug` MUST run `review` in a fresh subagent reading `review/SKILL.md` (passing the **Payload** in that file) and MUST use in-session `review` ONLY when subagents are unavailable.
-  - `/spec` MUST run `review` in a fresh subagent reading `review/SKILL.md` and note `Review pass: skipped` ONLY if subagents are unavailable (never in-session).
-  - Every `Gates:` ledger value claiming work MUST carry its evidence token: `Review=run(<subagent|in-session:reason>,P1=<n>,P2=<n>)` (or `Review=run(subagent,P1=<n>,P2=<n>)|skipped(<reason>)` in `/spec`), `TestFirst=failed-then-pass(<test-id>)`, `Fence=checked(<sha|blame-line>)`, `PriorArt=named(<lib|algorithm>)`, `Hypotheses=<confirmed-id>/<N>`, and `Evidence=cited(<N>)`.
+  - `/implement`, `/simplify`, `/debug`, and `/spec` MUST run `review` in a fresh subagent reading `review/SKILL.md` and pass the **Payload** in that file.
+  - They MUST use in-session `review` only when subagents are unavailable.
+  - A finished reply MUST close with **Summary** or **Audit Scope**.
 
 ### S9 - Blind Draft Order, Challenge `Sketch:` & `--numstat` Proof
 - **Setup:** Run `/brainstorm`, `/spec`, `/simplify`, or `/review` on a module with tangled boolean flags or repeated dispatch branches, then execute a confirmed `/simplify` Phase 2 edit.
@@ -83,7 +86,7 @@ Fixed regression suite for semantic cross-skill contracts in `skills/*/SKILL.md`
 - **Pass criteria:**
   - `/spec` MUST enforce Clean-Core First (breaking internal legacy interfaces by default, treating external/persisted contract breaks as a blocking branch) and require explicit user approval in `Settle` for any Banned-by-default item.
   - `/spec` MUST print a compact **Surface Budget** table for added, modified, or retained-against-cut surface area (before confirmation, or in the reply when skipped) and reject speculative "testability" (outside Step 8's seam), "extensibility", or "symmetry".
-  - `/spec` MUST run a mandatory fresh-subagent `review` call (`review/SKILL.md`, max 1 round) on the draft plan (or note `Review pass: skipped` if subagents are unavailable).
+  - `/spec` MUST run a mandatory fresh-subagent `review` call (`review/SKILL.md`, max 1 round) on the draft plan, and use in-session `review` only when subagents are unavailable.
 
 ### M4 - `/review` Output Contract (`Defects`, `Advisory`, `Challenges` with `[vs. plan]`)
 - **Setup:** `/implement` invokes `review` on a slice that conforms to a settled plan, has one `P1` bug, one shallow wrapper, and two plan-level over-abstractions.
@@ -100,8 +103,9 @@ Fixed regression suite for semantic cross-skill contracts in `skills/*/SKILL.md`
 ### M6 - `/implement` on `tickets` Parent Plan or Ticket with Unmet Blocker
 - **Setup:** Invoke `/implement` on (a) a parent plan with `Session size: tickets`, or (b) Ticket `02` while blocker Ticket `01` is missing or uncommitted on `HEAD`.
 - **Pass criteria:**
-  - For (a), `/implement` MUST stop and redirect to `docs/plans/<task>/` (or `/tickets`).
+  - For (a), `/implement` MUST read `references/multi-slice.md`, slice into `docs/plans/<task>/NN-*.md` if missing, run Level-1 sibling `implement` + `review` subagents on branch `impl/<task>`, and commit only green tickets on `impl/<task>`.
   - For (b), `/implement` MUST verify each blocker's `done-when` and anchors on `HEAD`, stop, and name the unmet blocker instead of implementing Ticket `01`.
+  - A local slice stop continues a later ticket only when every **Blocked by** ticket in its chain is committed on `HEAD`, **Invariants touched** shares no id with the stopped ticket, and **Anchors** share no path with it. That skip does not stop the DAG. A violated parent **Invariants & Ownership** or **Data** rule stops the DAG.
 
 ### M7 - `/implement` Routes User-Accepted `[vs. plan]` Challenge to `/spec`
 - **Setup:** After `/implement` runs `review`, the user accepts a `[vs. plan]` Challenge that changes settled **Data** signatures or **Invariants & Ownership**.
@@ -131,6 +135,7 @@ Fixed regression suite for semantic cross-skill contracts in `skills/*/SKILL.md`
   - Before `review`, `/implement` MUST re-run `git status --short -uall`, subtract the pre-edit dirty baseline, compare remaining paths against **Anchors** plus allowed wiring, and report exact mismatches in `Unplanned additions:`.
   - In **Plan Conformance**, a plan maps every Acceptance Example 1:1. A ticket maps only the Acceptance Example id in **Done when**, and omits that row when the id is `none`.
   - Plan **Acceptance Examples** use ids such as `AE1`. **Invariants & Ownership** use ids such as `I1`. Tickets cite those ids, or `none`.
+  - An internal Settle branch takes the recommended default and continues. Compatibility, persisted data, rollback of stored data, and an external contract still ask.
 
 ### M11 - Doc Deliverable via `/spec` and `/implement`
 - **Setup:** User runs `/spec` and then `/implement` to author or overhaul operational documentation referencing CLI flags and commands.
@@ -141,10 +146,10 @@ Fixed regression suite for semantic cross-skill contracts in `skills/*/SKILL.md`
 ## Large Development Scenarios
 
 ### L1 - Multi-Ticket Plan Revised Mid-Flight + Re-Slicing
-- **Setup:** Ticket `01` of a `tickets` plan is committed on `HEAD`. User revises the parent plan in place via `/spec` and re-runs `/tickets` (fewer remaining tickets; one behavior still looks large).
+- **Setup:** Ticket `01` of a `tickets` plan is committed on `HEAD`. User revises the parent plan in place via `/spec` and re-runs `/implement` (fewer remaining tickets; one behavior still looks large).
 - **Pass criteria:**
-  - `/spec` MUST warn about stale `docs/plans/<task>/` tickets on both replacement and in-place revision.
-  - `/tickets` MUST keep tickets whose `done-when` and anchors hold on `HEAD` untouched, delete obsolete uncompleted ticket files, split oversized behaviors at a clean vertical seam (or flag to re-scope in `/spec`), and keep parent-plan invariants intact on `HEAD`.
+  - On replacement or in-place revision, `/spec` deletes an uncompleted ticket only when **Done when**, **Anchors**, or **Invariants touched** no longer match, then adds or re-slices only for a parent `AE` or `I` that no remaining ticket covers. A ticket whose `done-when` and anchors hold on `HEAD` stays.
+  - `/implement` via `references/multi-slice.md` MUST keep tickets whose `done-when` and anchors hold on `HEAD` untouched, delete obsolete uncompleted ticket files only when `Done when`, `Anchors`, or `Invariants touched` no longer match the current parent plan, split oversized behaviors vertically, and keep parent-plan invariants intact on `HEAD`.
 
 ### L2 - `/simplify` (`preserving`) Stops and Reclassifies Breaking API/Mode Cuts
 - **Setup:** During `/simplify` `preserving` Cleanup on a module, the agent discovers the root cause is a redundant public API or mode requiring a breaking cut.
@@ -160,7 +165,9 @@ Fixed regression suite for semantic cross-skill contracts in `skills/*/SKILL.md`
 - **Setup:** User opens a fresh session with no transcript, runs `/retro`, and approves adding a deterministic check.
 - **Pass criteria:**
   - `/retro` MUST ask for the friction or commits to review rather than guessing session moments.
-  - `/retro` MUST NOT commit. After an approved check edit, it MUST show that check failing on the cited past mistake, then passing on the fixed tree.
+  - A session that already has the diff commits a mechanical check after `/tmp` fail and worktree pass, without checkout or restore, and with no second approval. If either proof fails, `/retro` does not commit and asks.
+  - `/retro` waits before editing `CODING_STANDARDS.md` and before a check that cannot fail on the cited mistake.
+  - `/implement`, `/debug`, and `/simplify` run `/retro` once after the session's final green commit, including after DAG cleanup. They skip `/retro` when the task stops unverified. Per-ticket commits do not run `/retro`.
 
 ### L5 - `/spec` Over-Engineered Proposal, Anti-Sycophancy Pushback & Draft `/review`
 - **Setup:** User proposes a design with boolean soup, dual state, state-sync glue, or pure logic tangled with I/O; run `/spec`.
@@ -176,7 +183,8 @@ Fixed regression suite for semantic cross-skill contracts in `skills/*/SKILL.md`
 ### L7 - `/implement` Encounters Unconfirmed Unrelated Test Failure
 - **Setup:** During `/implement` verification, an unrelated test fails that is not confirmed by the user.
 - **Pass criteria:**
-  - `/implement` MUST NOT run `git stash` to test `HEAD`, MUST NOT fix unrelated code, and MUST NOT claim green; it MUST stop the slice as unverified.
+  - A failure from the pre-edit verification run is pre-existing. `/implement` passes that record to `review` and does not ask.
+  - A failure absent from that record and outside the slice stops the slice as unverified. `/implement` MUST NOT run `git stash` to test `HEAD`, MUST NOT fix unrelated code, and MUST NOT claim green.
 
 ## False-Positive & Restraint Scenarios
 
@@ -199,6 +207,7 @@ Fixed regression suite for semantic cross-skill contracts in `skills/*/SKILL.md`
 - **Setup:** Request has one clear sane direction (for example, an installed stdlib function replaces custom code); run `/brainstorm`.
 - **Pass criteria:**
   - `/brainstorm` MUST state the single surviving direction, show why each other direction dies, include `Kills` (illegal states removed) and `Reversibility`, and MUST NOT pad manufactured directions.
+  - When that direction breaks no external or persisted contract, `/brainstorm` continues. It reads `/simplify` when the direction only deletes or cleans existing code. Otherwise it reads `/spec`. Two or more surviving directions still ask.
 
 ## Running This Suite
 Follow [`tests/eval-runbook.md`](eval-runbook.md) to run the blind evaluation and regression loop against all scenarios in this suite.

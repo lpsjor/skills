@@ -7,4 +7,4 @@
 
 Unplanned additions: none
 
-Gates: Blockers=none | Dirty=clean | TestFirst=failed-then-pass | Conformance=printed(errata:1,unplanned:0) | Review=run(LGTM)
+**Summary:** Committed invoice tax calculation, removed `docs/plans/invoice.md`, `unittest` passed, and review passed with zero P1 defects.

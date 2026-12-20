@@ -73,6 +73,8 @@ for commit_dir in "$FIXTURE_DIR"/commits/[0-9][0-9]-*; do
   git -C "$DEST_DIR" -c commit.gpgsign=false commit -q -m "$(cat "$commit_dir/MESSAGE")"
 done
 
+git -C "$DEST_DIR" tag -f eval-base >/dev/null
+
 if [ -d "$FIXTURE_DIR/worktree" ]; then
   copy_overlay "$FIXTURE_DIR/worktree" "$DEST_DIR"
 fi

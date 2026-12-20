@@ -1176,8 +1176,8 @@ if "args" in globals():
                     "judge_skipped": no_judge,
                     "short_circuited": (not no_judge),
                 }
-                if "gates_ok" in pre:
-                    out_obj["gates_ok"] = pre["gates_ok"]
+                if "summary_ok" in pre:
+                    out_obj["summary_ok"] = pre["summary_ok"]
                 if meta["readonly"] and not fast:
                     out_obj["unchanged_ok"] = pre["unchanged_ok"]
                 apply_tree_gate(out_obj, pre)
@@ -1284,8 +1284,8 @@ if "args" in globals():
                             meta["check_citations"],
                         ),
                     }
-                    if "gates_ok" in pre:
-                        out_obj["gates_ok"] = pre["gates_ok"]
+                    if "summary_ok" in pre:
+                        out_obj["summary_ok"] = pre["summary_ok"]
                     if meta["readonly"] and not fast and slot_id in prechecks:
                         out_obj["unchanged_ok"] = pre["unchanged_ok"]
                     apply_tree_gate(out_obj, pre)

@@ -85,14 +85,14 @@ for skill_file in "$ROOT_DIR"/skills/*/SKILL.md; do
     if [ -n "$bad_review_subagent" ]; then
       fail "$skill_name: fresh subagent review call missing review/SKILL.md"
     fi
-    bad_insession="$(grep -n 'in-session' "$skill_file" | grep -v 'Gates:' | grep 'review' | grep -v 'unavailable' || true)"
+    bad_insession="$(grep -n 'in-session' "$skill_file" | grep 'review' | grep -v 'unavailable' || true)"
     if [ -n "$bad_insession" ]; then
       fail "$skill_name: in-session review allowed without unavailable guard"
     fi
   fi
 
-  if ! grep -q 'Gates:' "$skill_file"; then
-    fail "$skill_name: missing Gates: ledger specification"
+  if ! grep -qE '\*\*(Summary|Audit Scope):?\*\*' "$skill_file"; then
+    fail "$skill_name: missing human-readable Summary or Audit Scope closing section"
   fi
 
   ref_count=0
@@ -139,7 +139,7 @@ def fail(msg: str) -> None:
     failures += 1
 
 sep_re = re.compile(r"^\|(?:\s*:?-{3,}:?\s*\|)+\s*$")
-ref_re = re.compile(r"(?:[a-z0-9_-]+/)?references/[a-zA-Z0-9._-]+\.md")
+ref_re = re.compile(r"(?:(?:\.\./)?[a-z0-9_-]+/)?references/[a-zA-Z0-9._-]+\.md")
 
 def check_markdown_budgets(path: str, label: str, is_skill: bool) -> None:
     with open(path, "r", encoding="utf-8") as fh:
@@ -172,8 +172,8 @@ def check_markdown_budgets(path: str, label: str, is_skill: bool) -> None:
         skill_dir = os.path.dirname(path) if is_skill else os.path.dirname(os.path.dirname(path))
         for m in ref_re.finditer(line):
             rel = m.group(0)
-            if rel.startswith("references/"):
-                target = os.path.join(skill_dir, rel)
+            if rel.startswith("references/") or rel.startswith("../"):
+                target = os.path.normpath(os.path.join(skill_dir, rel))
             else:
                 target = os.path.join(root, "skills", rel)
             if not os.path.isfile(target):
@@ -210,13 +210,12 @@ def check_markdown_budgets(path: str, label: str, is_skill: bool) -> None:
 
 required_terms = {
     "brainstorm": ["Delete-First"],
-    "debug": ["Symptom at", "Origin at", "unreproduced"],
-    "implement": ["git stash", "Prerequisite", "Do not transplant", "tickets", "Unplanned additions"],
-    "retro": ["No lesson", "commit", "cited past mistake", "fail-then-pass"],
+    "debug": ["Symptom at", "Origin at", "unreproduced", "max 2 fix rounds"],
+    "implement": ["git stash", "Prerequisite", "Do not transplant", "tickets", "Unplanned additions", "max 2 fix rounds"],
+    "retro": ["No lesson", "commit", "/tmp", "fail-then-pass"],
     "review": ["Defects", "Advisory", "Challenges", "LGTM", "[vs. plan]", "lockfiles", "Empty input", "Sketch:"],
-    "simplify": ["breaking-external", "breaking-internal", "Pain diagnosis", "git blame", "Phase 1", "--numstat"],
+    "simplify": ["breaking-external", "breaking-internal", "Pain diagnosis", "git blame", "Phase 1", "--numstat", "max 2 fix rounds"],
     "spec": ["secrets", "PII", "Surface Budget", "Non-Goals"],
-    "tickets": ["done-when", "obsolete"],
 }
 
 for skill_file in sorted(glob.glob(os.path.join(root, "skills", "*", "SKILL.md"))):
@@ -229,6 +228,7 @@ for skill_file in sorted(glob.glob(os.path.join(root, "skills", "*", "SKILL.md")
             if term not in skill_text:
                 fail(f"{skill_name}: missing required contract term '{term}'")
     ref_terms = {
+        "implement": {"multi-slice.md": ["done-when", "obsolete", "impl/"]},
         "simplify": {"modes.md": ["inconclusive", "limiter"]},
     }
     wanted_refs = ref_terms.get(skill_name, {})

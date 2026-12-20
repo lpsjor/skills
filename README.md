@@ -12,13 +12,13 @@ Built on the open `SKILL.md` format for **Claude Code**, **Codex**, **Grok Build
 
 ## Install
 
-Start with one standalone skill on your next PR or module audit, or install the full 8-skill pack:
+Try `/review` standalone on your next PR or module audit (zero workflow lock-in), or install the full 7-skill pack. `/brainstorm`, `/spec`, `/implement`, `/debug`, and `/simplify` read `review/references/`. `/retro` routes lessons into repo checks. Those six skills require the full pack rather than standalone installs:
 
 ```bash
-# Try one skill first (zero workflow lock-in)
+# Try /review standalone first (zero workflow lock-in)
 npx skills add lpsjor/skills --skill review
 
-# Install all 8 skills into the current project
+# Install the full 7-skill pack into the current project (required for all other skills)
 npx skills add lpsjor/skills
 
 # Install globally
@@ -56,10 +56,10 @@ Challenges:
 
 | Common failure mode | How `lpsjor/skills` handles it |
 | --- | --- |
-| **Prompt bloat gets ignored** | Every skill stays under 800 words, `<= 35` words/line, `<= 1` parenthetical/line, and `<= 6` `MUST`/skill, with progressive `references/` and evidence-bound `Gates:` ledgers enforced in CI. |
-| **Skills hijack normal chat** | 7 of 8 skills set `disable-model-invocation: true` -- zero ambient trigger noise. Only `/review` is model-invocable so `/spec`, `/implement`, `/simplify`, and `/debug` can call it. |
+| **Prompt bloat gets ignored** | Every skill stays under 800 words, `<= 35` words/line, `<= 1` parenthetical/line, and `<= 6` `MUST`/skill, with tiered `references/` and concise evidence-backed summaries enforced in CI. |
+| **Skills hijack normal chat** | 6 of 7 skills set `disable-model-invocation: true` -- zero ambient trigger noise. Only `/review` is model-invocable so `/spec`, `/implement`, `/simplify`, and `/debug` can call it. |
 | **AI slop & over-abstraction** | `/spec` runs Blind Draft, Premise Red Team, Clean-Core First, a Banned-by-default list, a visible Surface Budget, and fresh-subagent `/review` for code or doc plans; `/simplify` runs Blind Draft and two-phase Clean-Core redesigns with `--numstat` proof; `/review` backs top Challenges with concrete `Sketch:` code. |
-| **Silent scope & contract drift** | `HEAD` is the single source of truth; `/implement` stops on underspecified behavior or circuit breakers, runs deterministic `git status` scope checks against **Anchors**, and maps each in-slice Acceptance Example to its test or reader task; `/simplify` `preserving` mode keeps existing behavior and public interfaces. |
+| **Silent scope & contract drift** | `HEAD` is the single source of truth; `/implement` stops on unmet blockers, dirty anchors, underspecified tie-breaks, subjective decisions, and circuit breakers, runs deterministic `git status` scope checks against **Anchors**, auto-commits verified work on the current branch, and deletes completed `docs/plans/` files to keep the repo clean. |
 | **Untested prompt drift** | [`tests/check-skills.sh`](tests/check-skills.sh) enforces contracts and budgets in GitHub Actions, backed by adversarial regression scenarios ([`tests/stress-scenarios.md`](tests/stress-scenarios.md)) and a blind-audit runbook ([`tests/eval-runbook.md`](tests/eval-runbook.md)). |
 
 ## Workflow
@@ -68,10 +68,8 @@ Challenges:
 flowchart LR
     B["/brainstorm"] --> S["/spec + /review"]
     Y["/simplify + /review"] -. large / external .-> S
-    Y --> C["git commit"]
-    S --> T["/tickets"]
-    T --> I["/implement + /review"]
-    S --> I
+    Y --> C["auto-commit"]
+    S --> I["/implement + /review"]
     I --> C
     D["/debug + /review"] --> C
     D -. design change .-> S
@@ -79,20 +77,22 @@ flowchart LR
 ```
 
 - **Small ad-hoc edits:** Edit in normal chat, then run `/review`.
-- **Planned feature or fix:** `/brainstorm` (optional) -> `/spec` (with Grill, Surface Budget, and `/review`) -> `/tickets` (if multi-session) -> `/implement` (auto-runs `/review`) -> commit -> `/retro` (optional).
-- **Root-cause debugging:** `/debug` (repro first, trace symptom to origin, falsifiable hypotheses, origin + sibling fix, regression test, and `/review`; routes design changes to `/spec`).
-- **Cleaning, optimizing, or simplifying modules/docs:** `/simplify` (Mode 0 churn hotspots; Phase 1 classifies `preserving` fast-lane cleanup/rename/optimization vs. `breaking-internal` Clean-Core redesign vs. `/spec` for external breaks -> Phase 2 execute and `/review`).
+- **Planned feature or fix:** `/brainstorm` (optional) -> `/spec` (Settle, Surface Budget, `/review`, then auto-executes `/implement` unless `plan only` or a subjective branch needs approval) -> two-stage review auto-fix (Round 1 fixes `P1` + mechanical `P2` + non-contradicting `Challenges`; Round 2 converges `P1` only, max 2 rounds) -> scoped auto-commit on current branch (or `impl/<task>` for multi-slice `tickets`) + delete completed plan -> `/retro` (optional).
+- **Root-cause debugging:** `/debug` (repro first, trace symptom to origin, falsifiable hypotheses, origin + sibling fix, regression test, `/review`, two-stage auto-fix, and scoped auto-commit; routes design changes to `/spec`).
+- **Cleaning, optimizing, or simplifying modules/docs:** `/simplify` (Mode 0 churn hotspots; Phase 1 classifies `preserving` Fast Lane vs. `breaking-internal` Clean-Core redesign vs. `/spec` for external breaks -> Phase 2 execute, `/review`, two-stage auto-fix, and scoped auto-commit).
 
 ### Quickstart
 
 ```text
-# 1. Converge on a Clean-Core design, Surface Budget, and invariants -> writes docs/plans/webhook-rate-limiting.md
+# 1. Settle design, Surface Budget, and invariants -> writes plan, reviews,
+#    auto-runs /implement, auto-commits when clean, and deletes the completed plan
+#    (append "plan only" to stop before editing code)
 /spec Add per-IP rate limiting to the webhook endpoint
 
-# 2. In a fresh session, implement the slice, verify, and run read-only /review (never commits)
+# 2. Or execute an existing plan/ticket directly (multi-slice DAG runs on impl/<task>)
 /implement docs/plans/webhook-rate-limiting.md
 
-# 3. Review findings, commit, and optionally route durable lessons into repo checks
+# 3. Optionally route durable post-task lessons into deterministic repo checks
 /retro
 ```
 
@@ -103,33 +103,32 @@ Read any `SKILL.md` directly for exact entry points, stop gates, and contracts:
 | Skill | Purpose | Writes |
 | --- | --- | --- |
 | [`/brainstorm`](skills/brainstorm/SKILL.md) | Blind Draft and Clean-Core directions (single surviving direction or 2-3 options with `Kills`/`Reversibility` and Delete-First MVP) | Read-only |
-| [`/simplify`](skills/simplify/SKILL.md) | Hotspot discovery, Blind Draft, preserving cleanup/rename/optimization, and Clean-Core redesign with `--numstat` proof and `/review` | Code / docs / tests |
-| [`/spec`](skills/spec/SKILL.md) | Blind Draft, Premise Red Team, Banned-by-default list, Surface Budget, and fresh-subagent `/review` for code or doc plans | `docs/plans/<task>.md` |
-| [`/tickets`](skills/tickets/SKILL.md) | Split a multi-session plan into vertical DAG slices | `docs/plans/<task>/NN-*.md` |
-| [`/implement`](skills/implement/SKILL.md) | Execute one code or doc plan/ticket faithfully with ambiguity stops, deterministic scope checks, and fresh-subagent `/review` | Code / docs / tests |
-| [`/debug`](skills/debug/SKILL.md) | Symptom-driven root-cause investigation, origin + sibling fix, regression test, and `/review` | Code / tests |
+| [`/simplify`](skills/simplify/SKILL.md) | Hotspot discovery, Fast Lane `preserving` cleanup/rename/optimization, Clean-Core redesign with `--numstat` proof, `/review`, two-stage auto-fix, and scoped auto-commit | Code / docs / tests + commit |
+| [`/spec`](skills/spec/SKILL.md) | Blind Draft, Premise Red Team, Banned-by-default list, Surface Budget, fresh-subagent `/review`, and direct `/implement` handoff | `docs/plans/<task>.md` + code (unless `plan only`) |
+| [`/implement`](skills/implement/SKILL.md) | Execute one slice (auto-commit on current branch + delete plan) or multi-slice DAG on `impl/<task>` with inline `/debug`, two-stage auto-fix, and `/review` | Code / docs / tests + commit |
+| [`/debug`](skills/debug/SKILL.md) | Symptom-driven root-cause investigation, origin + sibling fix, regression test, `/review`, two-stage auto-fix, and scoped auto-commit | Code / tests + commit |
 | [`/review`](skills/review/SKILL.md) | Universal read-only Principal-Engineer audit (Blind Draft, `Coverage`, `Defects`, `Advisory`, ranked `Challenges` with `Sketch:`) | Read-only |
-| [`/retro`](skills/retro/SKILL.md) | Route durable post-task lessons into deterministic repo checks or `CODING_STANDARDS.md` | Checks / `CODING_STANDARDS.md` (after approval) |
+| [`/retro`](skills/retro/SKILL.md) | Route durable post-task lessons into deterministic repo checks or `CODING_STANDARDS.md` with safe `/tmp` fail-then-pass proof | Checks / `CODING_STANDARDS.md` + commit (after approval) |
 
-Progressive references live under [`skills/review/references/`](skills/review/references/) (`slop-catalog.md`, `lenses.md`, `gold-examples.md`), [`skills/spec/references/plan-template.md`](skills/spec/references/plan-template.md), and [`skills/simplify/references/modes.md`](skills/simplify/references/modes.md).
+Progressive references live under [`skills/review/references/`](skills/review/references/) (`slop-catalog.md`, `lenses.md`, `gold-examples.md`), [`skills/spec/references/plan-template.md`](skills/spec/references/plan-template.md), [`skills/implement/references/multi-slice.md`](skills/implement/references/multi-slice.md), [`skills/implement/references/fix-loop.md`](skills/implement/references/fix-loop.md), and [`skills/simplify/references/modes.md`](skills/simplify/references/modes.md).
 
 ## When NOT to Use This Pack
 
-- **You want autonomous overnight swarms or auto-committing agents:** These skills are strictly human-in-the-loop. They never `git commit`, never `git checkout` behind your back, and stop at explicit circuit breakers.
+- **You want zero-oversight autonomous swarms:** These skills stop whenever a genuine human decision is required (subjective design branches, `breaking-internal` redesign plans, external contract breaks, contradicting `[vs. plan]` Challenges, Circuit Breakers, or unresolved `P1` after 2 rounds).
 - **You want always-on persona prompts or framework tutorials:** Every skill is language-agnostic and dormant until explicitly invoked via `/<skill>`.
 - **You are doing a 5-line trivial edit:** Just do it in normal chat. Use `/review` afterward if you want a second pair of eyes.
 
 ## Conventions
 
-- **Git boundary:** Assumes a git repository. Start each new slice on clean target paths and commit after review so `HEAD` tracks completed blockers.
-- **`docs/plans/`:** Holds plans and tickets. Either `.gitignore` it or commit plans as design records -- both work.
+- **Git boundary:** Assumes a git repository. Single-slice `/implement`, `/simplify`, `/debug`, and approved `/retro` updates auto-commit strictly their touched files on the current branch without touching unrelated dirty baseline files. Multi-slice `/implement` commits green tickets on isolated branch `impl/<task>`.
+- **`docs/plans/`:** Temporary execution scratchpad. Completed plans (and ticket folders) are deleted automatically once 100% verified and committed so the repo stays clean.
 - **`CODING_STANDARDS.md`:** Optional repo-root file for non-lintable judgement calls added via `/retro`. Rules tagged `[blocking]` score as P1 in `/review`; other rules score as P2.
 
 ## Quality & Verification
 
 Skill prompts in this repo are tested and linted like code:
 
-- **Static CI checks ([`tests/check-skills.sh`](tests/check-skills.sh)):** Runs on every push and PR via [GitHub Actions](.github/workflows/check-skills.yml). Enforces budgets (`<= 800` words/skill, `<= 800` words/ref, `<= 3` refs/skill, `<= 35` words/line, `<= 25` words/table cell, `<= 1` parenthetical/line, `<= 6` `MUST`/skill), `Gates:` ledgers, valid `references/` links, YAML frontmatter, `disable-model-invocation` policy, safe git idioms, zero `HANDOFF-` or `/handoff` references, fresh-subagent `review/SKILL.md` loading, and README link coverage.
+- **Static CI checks ([`tests/check-skills.sh`](tests/check-skills.sh)):** Runs on every push and PR via [GitHub Actions](.github/workflows/check-skills.yml). Enforces budgets (`<= 800` words/skill, `<= 800` words/ref, `<= 3` refs/skill, `<= 35` words/line, `<= 25` words/table cell, `<= 1` parenthetical/line, `<= 6` `MUST`/skill), human-readable closing summaries, valid `references/` links, YAML frontmatter, `disable-model-invocation` policy, safe git idioms, zero `HANDOFF-` or `/handoff` references, fresh-subagent `review/SKILL.md` loading, and README link coverage.
 - **Regression suite ([`tests/stress-scenarios.md`](tests/stress-scenarios.md)) & blind-audit runbook ([`tests/eval-runbook.md`](tests/eval-runbook.md)):** Adversarial edge cases covering `/spec` anti-slop gates, `/simplify` Cut Lists, `/review` Defects vs. Challenges, session-first `/review`, boundary validation, circuit breakers, and mid-flight ticket re-slicing.
 - **Behavioral fixture eval ([`tests/eval/`](tests/eval/)) & scoreboard ([`tests/eval/baseline.md`](tests/eval/baseline.md)):** Isolated Python git-repo fixtures with deterministic AST/hidden-test scoring and rubric judging across all core workflows.
 

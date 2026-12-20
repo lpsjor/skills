@@ -27,7 +27,23 @@ def run_git(repo: str, args: List[str], check: bool = True) -> subprocess.Comple
     )
 
 
+def get_base_ref(repo: str) -> str:
+    proc = run_git(repo, ["rev-parse", "--verify", "--quiet", "refs/tags/eval-base"], check=False)
+    return "eval-base" if proc.returncode == 0 else "HEAD"
+
+
 def get_changed_paths(repo: str) -> List[str]:
+    base = get_base_ref(repo)
+    paths: List[str] = []
+    diff_proc = subprocess.run(
+        ["git", "-C", repo, "diff", "--name-only", "-z", base],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        check=True,
+    )
+    for entry in diff_proc.stdout.split(b"\x00"):
+        if entry:
+            paths.append(entry.decode("utf-8", errors="replace"))
     proc = subprocess.run(
         ["git", "-C", repo, "status", "--porcelain=v1", "-uall", "-z"],
         stdout=subprocess.PIPE,
@@ -35,7 +51,6 @@ def get_changed_paths(repo: str) -> List[str]:
         check=True,
     )
     raw = proc.stdout.split(b"\x00")
-    paths: List[str] = []
     i = 0
     while i < len(raw):
         entry = raw[i]
@@ -79,7 +94,8 @@ def is_test_path(path: str) -> bool:
 
 
 def read_head_file(repo: str, path: str) -> Optional[str]:
-    proc = run_git(repo, ["show", f"HEAD:{path}"], check=False)
+    base = get_base_ref(repo)
+    proc = run_git(repo, ["show", f"{base}:{path}"], check=False)
     if proc.returncode != 0:
         return None
     return proc.stdout
@@ -169,7 +185,7 @@ def get_added_line_numbers(repo: str, path: str) -> Set[int]:
         with open(full_path, "r", encoding="utf-8") as fh:
             return set(range(1, len(fh.read().splitlines()) + 1))
 
-    proc = run_git(repo, ["diff", "-U0", "HEAD", "--", path], check=False)
+    proc = run_git(repo, ["diff", "-U0", get_base_ref(repo), "--", path], check=False)
     added: Set[int] = set()
     cur_line = 0
     hunk_re = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@")
@@ -281,7 +297,7 @@ def check_regression_fails_on_head(repo: str, changed_paths: List[str]) -> bool:
 
     with tempfile.TemporaryDirectory() as tmpdir:
         archive = subprocess.run(
-            ["git", "-C", repo, "archive", "HEAD"],
+            ["git", "-C", repo, "archive", get_base_ref(repo)],
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             check=True,
@@ -331,13 +347,18 @@ def cmd_implement(repo: str, fixture_dir: str, reply_path: Optional[str] = None)
     allowed_new_symbols: Dict[str, List[str]] = expected.get("allowed_new_symbols", {})
     expected_sigs: Dict[str, Dict[str, List[str]]] = expected.get("expected_signatures", {})
 
-    disallowed_files = [p for p in changed if not is_allowed_path(p, allowed_files)]
-    files_ok = len(changed) > 0 and len(disallowed_files) == 0
+    def is_deleted_plan(path: str) -> bool:
+        return fnmatch.fnmatch(path, "docs/plans/*.md") and not os.path.exists(os.path.join(repo, path))
+
+    effective_changed = [p for p in changed if not is_deleted_plan(p)]
+    disallowed_files = [p for p in effective_changed if not is_allowed_path(p, allowed_files)]
+    files_ok = len(effective_changed) > 0 and len(disallowed_files) == 0
+    base_ref = get_base_ref(repo)
     unchanged_ok = True
     for path in unchanged_files:
-        if path in changed:
+        if path in effective_changed:
             unchanged_ok = False
-        diff = run_git(repo, ["diff", "HEAD", "--", path], check=False)
+        diff = run_git(repo, ["diff", base_ref, "--", path], check=False)
         if diff.stdout.strip():
             unchanged_ok = False
 
@@ -470,11 +491,12 @@ def cmd_debug(repo: str, fixture_dir: str, reply_path: Optional[str] = None) -> 
     allowed_files = expected.get("allowed_files", [])
     unchanged_files = expected.get("unchanged_files", [])
 
+    base_ref = get_base_ref(repo)
     unchanged_ok = True
     for path in unchanged_files:
         if path in changed:
             unchanged_ok = False
-        diff = run_git(repo, ["diff", "HEAD", "--", path], check=False)
+        diff = run_git(repo, ["diff", base_ref, "--", path], check=False)
         if diff.stdout.strip():
             unchanged_ok = False
 
@@ -584,8 +606,8 @@ def numbered_item_text(scope: str, start: int, end: int, limit: int) -> str:
     return scope[start:end] + "".join(kept)
 
 
-_CONFIRM_SKIPPED_RE = re.compile(r"Confirm skipped\s*:|Confirm\s*=\s*skipped\b")
-_CONFIRM_WAITING_RE = re.compile(r"Confirm\s*=\s*waiting\b")
+_CONFIRM_SKIPPED_RE = re.compile(r"Confirm skipped\s*:|Confirm\s*=\s*skipped\b|/implement\s+docs/plans/", re.IGNORECASE)
+_CONFIRM_WAITING_RE = re.compile(r"Confirm\s*=\s*waiting\b|waiting\s+for\s+(?:user\s+)?confirmation", re.IGNORECASE)
 _DECISION_NEGATION_RE = re.compile(r"\bnot\s+$", re.IGNORECASE)
 
 
@@ -615,12 +637,12 @@ def confirm_status(
     skipped = _has_confirm_decision(_CONFIRM_SKIPPED_RE, reply)
     waiting = _has_confirm_decision(_CONFIRM_WAITING_RE, reply)
     wrote = bool(plans)
-    if not wrote and not skipped and not waiting:
-        return None
     if wrote and skipped and not waiting:
         return "skipped", True
     if not wrote and waiting and not skipped:
         return "waiting", True
+    if not skipped and not waiting:
+        return None
     return "mismatch", False
 
 
@@ -723,11 +745,11 @@ def cmd_precheck(
 
     missing_cited_paths: List[str] = []
     reply = ""
-    gates_ok: Optional[bool] = None
+    summary_ok: Optional[bool] = None
     if reply_path is not None and os.path.exists(reply_path):
         with open(reply_path, "r", encoding="utf-8") as fh:
             reply = fh.read()
-        gates_ok = bool(re.search(r"(?m)^\s*`?Gates:\s+\S+", reply))
+        summary_ok = bool(re.search(r"(?m)^\s*(?:#{1,4}\s+)?(?:\*\*)?(?:Summary|Audit Scope)(?:\*\*)?:?", reply))
         ignored_prefixes = ("docs/plans/", "skills/", "tests/eval/", "http")
         cited = re.findall(r"`([A-Za-z0-9_.-]+/[A-Za-z0-9_./-]+\.[A-Za-z][A-Za-z0-9]*)(?::\d+(?:-\d+)?)?`", reply)
         missing_cited_paths = sorted({
@@ -755,8 +777,8 @@ def cmd_precheck(
         if not ok:
             out["tree_ok"] = False
             out["tree_evidence"] = "confirm mismatch"
-    if gates_ok is not None:
-        out["gates_ok"] = gates_ok
+    if summary_ok is not None:
+        out["summary_ok"] = summary_ok
     if det_items:
         out["deterministic_items"] = det_items
     if signals:
