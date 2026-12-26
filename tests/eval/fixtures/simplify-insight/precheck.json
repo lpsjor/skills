@@ -1,6 +1,6 @@
 {
   "tree": {
-    "require_paths": ["ledger/summary.py"],
-    "require_unittest": true
+    "allow_empty": false,
+    "allowed_globs": ["docs/plans/*.md"]
   }
 }

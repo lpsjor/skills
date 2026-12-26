@@ -546,14 +546,8 @@ assert d["tree_ok"] is False, d
     green="$TMP_ROOT/$fixture-green"
     rm -rf "$green"
     cp -R "$work" "$green"
-    printf '\n' >> "$green/ledger/summary.py"
-    python3 "$SCORE" precheck "$green" --fixture-dir "$fixture_dir" | python3 -c '
-import json, sys
-d = json.load(sys.stdin)
-assert d["tree_ok"] is True, d
-'
-    git -C "$green" add ledger/summary.py
-    git -C "$green" -c user.name=Eval -c user.email=eval@example.com -c commit.gpgsign=false commit -q -m "Simplify summary"
+    mkdir -p "$green/docs/plans"
+    printf '# Simplify Summary\n' > "$green/docs/plans/simplify-summary.md"
     python3 "$SCORE" precheck "$green" --fixture-dir "$fixture_dir" | python3 -c '
 import json, sys
 d = json.load(sys.stdin)
@@ -562,15 +556,7 @@ assert d["tree_ok"] is True, d
     red="$TMP_ROOT/$fixture-red"
     rm -rf "$red"
     cp -R "$work" "$red"
-    python3 - "$red/ledger/summary.py" <<'PY'
-import pathlib, sys
-path = pathlib.Path(sys.argv[1])
-text = path.read_text(encoding="utf-8")
-old = "return self._cached_total"
-if old not in text:
-    raise SystemExit("missing total return")
-path.write_text(text.replace(old, "return -1", 1), encoding="utf-8")
-PY
+    printf '\n' >> "$red/ledger/summary.py"
     python3 "$SCORE" precheck "$red" --fixture-dir "$fixture_dir" | python3 -c '
 import json, sys
 d = json.load(sys.stdin)

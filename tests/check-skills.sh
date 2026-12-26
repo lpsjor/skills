@@ -50,14 +50,8 @@ for skill_file in "$ROOT_DIR"/skills/*/SKILL.md; do
     fail "$skill_name: $total_words words exceeds limit ($MAX_SKILL_WORDS)"
   fi
 
-  if [ "$skill_name" = "review" ]; then
-    if grep -q '^disable-model-invocation: true$' "$skill_file"; then
-      fail "review: must not set disable-model-invocation: true"
-    fi
-  else
-    if ! grep -q '^disable-model-invocation: true$' "$skill_file"; then
-      fail "$skill_name: missing disable-model-invocation: true"
-    fi
+  if ! grep -q '^disable-model-invocation: true$' "$skill_file"; then
+    fail "$skill_name: missing disable-model-invocation: true"
   fi
 
   if ! grep -q "skills/$skill_name/SKILL.md" "$ROOT_DIR/README.md"; then
@@ -80,15 +74,9 @@ for skill_file in "$ROOT_DIR"/skills/*/SKILL.md; do
     fail "$skill_name: forbidden reference to HANDOFF- or /handoff"
   fi
 
-  if [ "$skill_name" != "review" ]; then
-    bad_review_subagent="$(grep -n 'fresh subagent' "$skill_file" | grep -E '`/?review`' | grep -v 'review/SKILL.md' || true)"
-    if [ -n "$bad_review_subagent" ]; then
-      fail "$skill_name: fresh subagent review call missing review/SKILL.md"
-    fi
-    bad_insession="$(grep -n 'in-session' "$skill_file" | grep 'review' | grep -v 'unavailable' || true)"
-    if [ -n "$bad_insession" ]; then
-      fail "$skill_name: in-session review allowed without unavailable guard"
-    fi
+  cross_skill="$(grep -nEo '(^|[^a-z0-9_-])[a-z0-9_-]+/SKILL\.md' "$skill_file" | grep -vE "(^|[^a-z0-9_-])${skill_name}/SKILL\.md$" || true)"
+  if [ -n "$cross_skill" ]; then
+    fail "$skill_name: forbidden cross-skill SKILL.md reference: $cross_skill"
   fi
 
   if ! grep -qE '\*\*(Summary|Audit Scope):?\*\*' "$skill_file"; then
@@ -210,11 +198,11 @@ def check_markdown_budgets(path: str, label: str, is_skill: bool) -> None:
 
 required_terms = {
     "brainstorm": ["Delete-First"],
-    "debug": ["Symptom at", "Origin at", "unreproduced", "max 2 fix rounds"],
+    "debug": ["Symptom at", "Origin at", "unreproduced"],
     "implement": ["git stash", "Prerequisite", "Do not transplant", "tickets", "Unplanned additions"],
     "retro": ["No lesson", "commit", "/tmp", "fail-then-pass"],
     "review": ["Defects", "Advisory", "Challenges", "LGTM", "[vs. plan]", "lockfiles", "Empty input", "Sketch:"],
-    "simplify": ["breaking-external", "breaking-internal", "Pain diagnosis", "git blame", "Phase 1", "--numstat", "max 2 fix rounds"],
+    "simplify": ["breaking-external", "breaking-internal", "Pain diagnosis", "git blame", "plan-template.md", "inconclusive", "limiter"],
     "spec": ["secrets", "PII", "Surface Budget", "Non-Goals", "ticket-slicing.md"],
 }
 
@@ -229,7 +217,6 @@ for skill_file in sorted(glob.glob(os.path.join(root, "skills", "*", "SKILL.md")
                 fail(f"{skill_name}: missing required contract term '{term}'")
     ref_terms = {
         "spec": {"ticket-slicing.md": ["done-when", "obsolete"]},
-        "simplify": {"modes.md": ["inconclusive", "limiter"]},
     }
     wanted_refs = ref_terms.get(skill_name, {})
     for ref_name, terms in wanted_refs.items():

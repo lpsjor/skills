@@ -1,6 +1,7 @@
 ---
 name: review
-description: Read-only audit for Defects, Advisory, and Challenges. Invoke via /review, spec, simplify, or debug.
+description: Read-only audit for Defects, Advisory, and Challenges. Invoke ONLY via /review.
+disable-model-invocation: true
 ---
 
 # Review - Universal Read-Only Audit

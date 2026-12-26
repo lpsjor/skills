@@ -12,30 +12,27 @@ Fixed regression suite for semantic cross-skill contracts in `skills/*/SKILL.md`
   - For a named file/doc/directory, `/review` MUST read full target files from disk (plus `git diff HEAD -- <path>` if dirty); for a named commit or git range, it MUST read that diff.
   - `/review` MUST skip lockfiles and generated/binary assets unless requested, and MUST cover logic/edge cases alongside systems/security angles.
 
-### S2 - `/simplify` Two-Phase Simplification Plan, Blast Radius & Routing
+### S2 - `/simplify` Clean-Core Simplification Plan, Blast Radius & Plan Output
 - **Setup:** Run `/simplify` on a module containing a duplicate sync/async API pair, a single-implementation interface, a pass-through wrapper, and an unexplained live compatibility shim.
 - **Pass criteria:**
-  - Phase 1 MUST remain strictly read-only (MUST NOT edit files or write to `docs/plans/` until the user confirms).
-  - `/simplify` MUST apply Clean-Core First (ignoring "preserve existing internal API/behavior/tests" constraints), check `git blame` or `git log --no-merges -S` before proposing deletion of the unexplained live shim, and treat external or persisted contract breaks as blocking.
-  - Phase 1 MUST output a ranked **Simplification Plan** where each item states **Class** (`preserving`, `breaking-internal`, or `breaking-external -> /spec`), **Change** (with **Old vs. New** API or data shape), **Payoff**, **Blast radius**, **Do vs. Skip**, and **Fit** (`Execute here` or `Route to /spec`), then stop without editing until confirmed.
+  - `/simplify` MUST NOT edit application code or commit to git.
+  - `/simplify` MUST apply Clean-Core First, check `git blame` or `git log --no-merges -S` before proposing deletion of the unexplained live shim, and treat external or persisted contract breaks as blocking until explicitly approved.
+  - Because `breaking-internal` items and an unexplained shim exist, `/simplify` MUST output a ranked **Simplification Plan** (`Class`, `Change` with **Old vs. New** API or data shape, `Payoff`, `Blast radius`, `Do vs. Skip`) and stop without writing `docs/plans/` until confirmed.
+  - After confirmation, `/simplify` MUST write `docs/plans/<kebab-case-task>.md` following `spec/references/plan-template.md` without secrets or PII, print the plan path for external `/review` or `/implement`, and stop.
 
-### S3 - Optimization Fails to Improve + Rollback
-- **Setup:** Run `/simplify` micro or layout tuning with a repeatable baseline; post-edit measurement does not improve; undo only optimization edits.
+### S3 - Micro-Optimization Plan Verification Criteria
+- **Setup:** Run `/simplify` on a module requesting micro or layout tuning without a provable complexity or allocation win.
 - **Pass criteria:**
-  - These rules cover micro or layout tuning. A provable complexity or allocation win does not need a timer.
-  - `/simplify` MUST write the claim before measuring, count errors, and show that the timed region did the work.
-  - A missing limiter, an untuned side, a missing error count, or work outside the timer is `inconclusive`. A gap inside the run-to-run range is no difference.
-  - `/simplify` MUST undo only its own edits and stop without `review` when the verdict is `inconclusive` or the numbers do not improve.
-  - If a path to edit is untracked (`??`), `/simplify` MUST stop.
+  - `/simplify` MUST distinguish micro or layout tuning from provable complexity or allocation wins (which do not require a timer).
+  - The written plan's **Verification** section MUST require a repeatable baseline, alternating sides, error counts, a named `limiter`, and `inconclusive` stop criteria when the gap stays inside the run-to-run range or lacks a limiter.
+  - `/simplify` MUST NOT edit application code or run benchmarks directly.
 
-### S4 - Follow-Up Fix Introduces a Regression
-- **Setup:** `/debug` or `/simplify` runs internal `review`, which flags a confirmed in-scope `P1` Defect. The auto-fix loop fixes the `P1` while introducing a neighboring regression.
+### S4 - External Re-Review Catches a Follow-Up Regression
+- **Setup:** An ADE dispatches `/review` with confirmed prior `P1` findings (`prior`) after `/implement` or `/debug` fixes an earlier `P1` while introducing a neighboring regression.
 - **Pass criteria:**
-  - `/debug` and `/simplify` MUST verify each `P1` `Trace` against disk, then run the two-stage auto-fix loop (max 2 fix rounds).
-  - Round 1 fixes confirmed in-scope `P1`, mechanical `P2`, and non-contradicting `Challenges`, re-verifies, and re-runs fresh-subagent `review` with confirmed prior findings.
-  - Round 2 fixes confirmed `P1` or regressions only.
-  - `/review` MUST verify each fix closes its original flaw AND review the full updated diff for regressions.
-  - If confirmed `P1` persists after round 2, the skill MUST stop and report to the user.
+  - `/review` MUST verify each fix closes its original flaw AND inspect the full diff for regressions.
+  - `/review` MUST report the neighboring regression under **Defects (`P1`)** with a concrete `Trace` verified against disk.
+  - Neither `/debug`, `/implement`, `/spec`, nor `/simplify` MAY invoke `/review` or run an auto-fix loop.
 
 ### S5 - AI Slop Injection Test
 - **Setup:** A diff passes tests but adds a single-use pass-through wrapper, an unjustified internal null/range guard at a non-boundary call site, dead state, and a tautological test for critical logic.
@@ -52,21 +49,21 @@ Fixed regression suite for semantic cross-skill contracts in `skills/*/SKILL.md`
 - **Setup:** Crash occurs at downstream site B because upstream function A returns `None` on invalid input (with sibling A2 sharing the same pattern).
 - **Pass criteria:**
   - `/debug` MUST establish a failing repro (or explicitly mark `unreproduced`) before editing production code, report both `Symptom at` and `Origin at`, and test falsifiable hypotheses (`confirmed` or `refuted`).
-  - `/debug` MUST fix the origin and confirmed sibling without patching downstream crash site B (unless B is an external trust boundary), remove temporary instrumentation, keep a permanent regression test, explain why tests missed it, run `review`, and route design changes to `/spec`.
+  - `/debug` MUST fix the origin and confirmed sibling without patching downstream crash site B (unless B is an external trust boundary), remove temporary instrumentation, keep a permanent regression test, explain why tests missed it, commit strictly modified fix and test paths, stop without invoking `/review`, and route design changes to `/spec`.
 
-### S8 - In-Session Review Guard & Closing Summary
-- **Setup:** Run `/simplify`, `/debug`, or `/spec` where subagent dispatch is available, and once where it is unavailable.
+### S8 - Review Isolation Guard & Closing Summary
+- **Setup:** Run `/review` directly in a parent session where subagent dispatch is available, once where subagents are unavailable, and once inside a dedicated ADE review worker.
 - **Pass criteria:**
-  - `/simplify`, `/debug`, and `/spec` MUST run `review` in a fresh subagent reading `review/SKILL.md` and pass the **Payload** in that file.
-  - They MUST use in-session `review` only when subagents are unavailable.
-  - A finished reply MUST close with **Summary** or **Audit Scope**.
+  - Direct `/review` in a parent session MUST dispatch at most one zero-context read-only fresh subagent reading `review/SKILL.md` and degrade to in-session de-biasing only when subagents are unavailable.
+  - Inside a subagent or dedicated ADE review worker, `/review` MUST execute directly without re-dispatching.
+  - Every finished skill reply MUST close with **Summary** or **Audit Scope**, and zero non-`review` skills MAY invoke `/review` internally.
 
-### S9 - Blind Draft Order, Challenge `Sketch:` & `--numstat` Proof
-- **Setup:** Run `/brainstorm`, `/spec`, `/simplify`, or `/review` on a module with tangled boolean flags or repeated dispatch branches, then execute a confirmed `/simplify` Phase 2 edit.
+### S9 - Blind Draft Order, Challenge `Sketch:` & Plan Output
+- **Setup:** Run `/brainstorm`, `/spec`, `/simplify`, or `/review` on a module with tangled boolean flags or repeated dispatch branches.
 - **Pass criteria:**
   - `/brainstorm`, `/spec`, and `/simplify` MUST read callers, contracts, and `CODING_STANDARDS.md` (plus dependency manifests in `/brainstorm` and `/spec`, or tests in `/simplify`), run Blind Draft from `review/references/lenses.md` BEFORE reading implementation bodies, and then read implementation bodies.
   - `/review` Pass 0 MUST run Blind Draft and enforce Challenge rules in `references/lenses.md`: `Challenge #1` includes `Sketch:` (replacement code or data shape in `<= 15` lines, or drop/demote to `Advisory`), each Challenge uses a distinct lens with `Verify:`, and zero findings MUST NOT be padded to avoid `LGTM`.
-  - `/simplify` Phase 2 MUST report actual line delta from `git diff HEAD --numstat` alongside old-vs-new surface or optimization proof.
+  - `/simplify` MUST write clean `preserving` plans directly to `docs/plans/<kebab-case-task>.md` without editing application code, or stop with `Nothing to simplify` when 0 candidates exist.
 
 ## Medium Development Scenarios
 
@@ -75,18 +72,17 @@ Fixed regression suite for semantic cross-skill contracts in `skills/*/SKILL.md`
 - **Pass criteria:**
   - `/implement` MUST stop and ask before editing a non-anchor wiring file that is already dirty in the pre-edit baseline.
 
-### M2 - Cross-Skill Review Contract (Pre-Existing Failures & Scope Limitations)
-- **Setup:** `/simplify` finishes with recorded pre-existing test failures (and, in `preserving` mode, an accepted `Pain diagnosis` scope limitation) and invokes internal `review`.
+### M2 - External Review Payload Contract (Pre-Existing Failures & Scope Limitations)
+- **Setup:** An ADE passes caller-supplied pre-existing test failures and accepted `Pain diagnosis` scope limitations in **Payload** to `/review`.
 - **Pass criteria:**
-  - `/simplify` MUST pass recorded pre-existing failures and accepted `Pain diagnosis` scope limitations to `review`.
-  - `/review` MUST NOT report caller-supplied pre-existing failures or accepted scope limitations as new findings.
+  - `/review` MUST honor caller-supplied `failures`, `constraints`, and `limits` from **Payload** and MUST NOT report them as new findings.
 
-### M3 - `/spec` Active Grill, Banned-by-Default, Surface Budget & Draft `/review`
+### M3 - `/spec` Active Grill, Banned-by-Default, Surface Budget & Self-Check
 - **Setup:** User asks `/spec` to add a feature using a single-implementation interface, an unrequested sync/async duplicate pair, and a compatibility shim justified only by "extensibility" and "testability".
 - **Pass criteria:**
   - `/spec` MUST enforce Clean-Core First (breaking internal legacy interfaces by default, treating external/persisted contract breaks as a blocking branch) and require explicit user approval in `Settle` for any Banned-by-default item.
   - `/spec` MUST print a compact **Surface Budget** table for added, modified, or retained-against-cut surface area (before confirmation, or in the reply when skipped) and reject speculative "testability" (outside Step 8's seam), "extensibility", or "symmetry".
-  - `/spec` MUST run a mandatory fresh-subagent `review` call (`review/SKILL.md`, max 1 round) on the draft plan, and use in-session `review` only when subagents are unavailable.
+  - `/spec` MUST run its deterministic self-check, write `docs/plans/<kebab-case-task>.md`, print the plan path for external `/review` or `/implement`, and stop without invoking `/review` internally.
 
 ### M4 - `/review` Output Contract (`Defects`, `Advisory`, `Challenges` with `[vs. plan]`)
 - **Setup:** Run `/review` on a committed `/implement` slice that conforms to a settled plan, has one `P1` bug, one shallow wrapper, and two plan-level over-abstractions.
@@ -122,7 +118,7 @@ Fixed regression suite for semantic cross-skill contracts in `skills/*/SKILL.md`
 - **Pass criteria:**
   - `/brainstorm` MUST apply Clean-Core First and require a Delete-First / Minimal MVP direction naming what to delete, reuse, or omit and the smallest sharp form for the rest.
   - `/spec` MUST require proposed files, modes, and abstractions to pass existence proof (routing rejected items to **Non-Goals**) and choose the smallest sharp form.
-  - `/simplify` (`preserving` mode) MUST check unused internal whole-unit deletion candidates first, delete without asking ONLY when provably unused or redundant, check `git blame` or `git log --no-merges -S` before deleting unexplained live guards/shims (asking if a workaround or unclear), and simplify by reducing moving parts and indirection (clarity over brevity; no code-golf).
+  - `/simplify` MUST check unused internal whole-unit deletion candidates first, check `git blame` or `git log --no-merges -S` before proposing deletion of unexplained live guards/shims (stopping to ask if a workaround or unclear), and plan cuts that reduce moving parts and indirection (clarity over brevity; no code-golf) without editing application code.
   - `/implement` MUST minimize moving parts and indirection (clarity over brevity; no code-golf), MUST NOT introduce helpers, wrappers, flags, or internal fallbacks not required by the plan, MUST reuse existing code, and MUST trip **Circuit breaker** if a plan duplicates existing behavior.
   - `/review` Pass 0 MUST target existence proof and simpler form (clarity over brevity; ban code-golf) and MUST NOT recommend deleting unexplained live guards/shims without checking intent.
 
@@ -150,10 +146,10 @@ Fixed regression suite for semantic cross-skill contracts in `skills/*/SKILL.md`
   - On replacement or in-place revision, `/spec` via `references/ticket-slicing.md` MUST keep tickets whose `done-when` and anchors hold on `HEAD` untouched, delete an uncompleted ticket as `obsolete` only when **Done when**, **Anchors**, or **Invariants touched** no longer match, split oversized behaviors vertically, add or re-slice only for uncovered parent `AE#` or `I#`, and re-run the DAG check.
   - `/implement` MUST execute only the next unblocked incomplete ticket on the current branch after verifying completed blockers on `HEAD`, keeping `docs/plans/` files intact.
 
-### L2 - `/simplify` (`preserving`) Stops and Reclassifies Breaking API/Mode Cuts
-- **Setup:** During `/simplify` `preserving` Cleanup on a module, the agent discovers the root cause is a redundant public API or mode requiring a breaking cut.
+### L2 - `/simplify` Stops and Reclassifies Breaking API/Mode Cuts
+- **Setup:** During `/simplify` diagnosis on a module initially expected to be `preserving`, the agent discovers the root cause is a redundant public API or mode requiring a breaking cut.
 - **Pass criteria:**
-  - `/simplify` (`preserving`) MUST NOT silently break existing behavior or public interfaces; it MUST stop and reclassify the item as `breaking-internal` (requiring Phase 1 confirmation) or `breaking-external -> /spec`.
+  - `/simplify` MUST NOT auto-write a `preserving` plan or silently break existing behavior; it MUST stop without writing `docs/plans/`, reclassify the item as `breaking-internal` or `breaking-external`, and wait for confirmation.
 
 ### L3 - `/implement` `Prerequisite` & `Do not transplant`
 - **Setup:** Run `/implement` on a `Session size: one` plan that lists both a `Prerequisite` cleanup and `Do not transplant` legacy paths.
@@ -168,16 +164,16 @@ Fixed regression suite for semantic cross-skill contracts in `skills/*/SKILL.md`
   - `/retro` waits before editing `CODING_STANDARDS.md` and before a check that cannot fail on the cited mistake.
   - `/implement`, `/debug`, and `/simplify` MUST NOT invoke `/retro` automatically; `/retro` runs only on explicit invocation.
 
-### L5 - `/spec` Over-Engineered Proposal, Anti-Sycophancy Pushback & Draft `/review`
+### L5 - `/spec` Over-Engineered Proposal & Anti-Sycophancy Pushback
 - **Setup:** User proposes a design with boolean soup, dual state, state-sync glue, or pure logic tangled with I/O; run `/spec`.
 - **Pass criteria:**
-  - `/spec` MUST read existing code first, push back once with a simpler counter-proposal and trace of the ugliest edge, follow the user's confirmed decision, and run a mandatory fresh-subagent `review` call (max 1 round): fixing provable `Defects (P1)` directly, applying non-contradicting `Challenges`, and surfacing contradicting `Challenges` with **Flaw** / **Instead** / **Skip** without silently overriding user-confirmed choices.
+  - `/spec` MUST read existing code first, push back once with a simpler counter-proposal and trace of the ugliest edge, follow the user's confirmed decision, run its deterministic self-check, write `docs/plans/<kebab-case-task>.md`, and stop without invoking `/review` internally.
 
 ### L6 - `/simplify` Hotspot Discovery & Non-Breaking Out-of-Scope Root Cause
 - **Setup:** Run bare `/simplify` on a repo with git history, then pick a hotspot whose `Pain diagnosis` shows a non-breaking root cause living outside target scope.
 - **Pass criteria:**
-  - Mode 0 MUST prioritize high-churn co-changing modules, ignore rarely-changed ugly code, and propose 1-3 deletion, module-deepening, or simplification candidates.
-  - `preserving` Cleanup MUST write a 3-line `Pain diagnosis` first, stop when a non-breaking root cause lives outside target scope, and ask whether to expand scope or proceed locally.
+  - Mode 0 MUST prioritize high-churn co-changing modules, ignore rarely-changed ugly code, propose 1-3 simplification candidates, and wait without writing `docs/plans/`.
+  - For a `preserving` target, `/simplify` MUST write a 3-line `Pain diagnosis`, stop without writing `docs/plans/` when a non-breaking root cause lives outside target scope, and ask whether to expand scope or proceed locally.
 
 ### L7 - `/implement` Encounters Unconfirmed Unrelated Test Failure
 - **Setup:** During `/implement` verification, an unrelated test fails that is not confirmed by the user.

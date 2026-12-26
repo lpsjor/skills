@@ -37,7 +37,7 @@ disable-model-invocation: true
    - List every added, modified, or retained file, public type, method/mode, and fallback with its broken requirement.
    - Reject speculative "testability", "extensibility", or "symmetry" outside Step 8's seam.
 
-**Auto-proceed rule:** Continue directly to Phase 2 only when all four hold: 0 premise pushbacks, 0 banned items, 0 external or persisted breaks, and 0 unresolved ambiguities.
+**Auto-proceed rule:** Continue directly to Section 2 only when all four hold: 0 premise pushbacks, 0 banned items, 0 external or persisted breaks, and 0 unresolved ambiguities.
 Otherwise, stop for user confirmation and end with a brief **Summary** (2-3 lines: Blind Draft shape delta, prior art checked, and open decisions).
 
 ## 2. Write `docs/plans/<kebab-case-task>.md`
@@ -46,19 +46,12 @@ You MUST NOT include secrets or PII. Follow `references/plan-template.md` so a f
 - A plan MAY target docs: **Data** names audience and reader task, **Acceptance Examples** list reader tasks, and **Verification** runs documented commands plus doc-code drift checks.
 - When `Session size` is `tickets`, read `references/ticket-slicing.md` and write `docs/plans/<kebab-case-task>/01-*.md` through `NN-*.md` now.
 
-## 3. Plan Review & Exit
+## 3. Self-Check & Exit
 Fix the plan or tickets once if any check fails:
 - Missing existing anchor, missing invariant or error behavior, unbacked verification command, or unstated scope.
 - Any in-goal requirement leaving an observable output, error case, or tie-break unspecified; resolve or ask before finalizing.
 
-Run a mandatory `review` in a fresh subagent reading `../review/SKILL.md`, max 1 round:
-- Degrade to in-session `review` only if subagents are unavailable.
-- Pass the **Payload** in `../review/SKILL.md`, including any sliced ticket files. Use `constraints: none` when none were accepted.
-- Verify every returned `P1` `Trace` against disk (`confirmed` or `refuted`) before applying or surfacing findings.
-- Fix confirmed `Defects (P1)`, mechanical `Advisory (P2)`, and simplifying `Challenges` that respect user choices directly.
-- Surface contradicting `[vs. plan]` `Challenges` with **Flaw** / **Instead** / **Skip** without silently overriding user choices.
-
 Exit:
-- Always stop after finalizing the plan and tickets; never invoke `/implement` or `/simplify` automatically.
-- Print the next command (`/implement docs/plans/<kebab-case-task>.md` or the first unblocked ticket path) and note any unresolved `P1` or contradicting `[vs. plan]` `Challenges`.
-- End with a brief **Summary** (2-4 lines): Blind Draft shape delta, prior art checked, Surface Budget verdict, key defaults chosen, and plan review result.
+- Always stop after finalizing the plan and tickets; never invoke `/review`, `/implement`, or `/simplify` automatically.
+- Print the written plan path (`docs/plans/<kebab-case-task>.md` or the first unblocked ticket path) for external `/review` or `/implement`.
+- End with a brief **Summary** (2-4 lines): Blind Draft shape delta, prior art checked, Surface Budget verdict, and key defaults chosen.
