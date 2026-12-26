@@ -7,11 +7,11 @@ disable-model-invocation: true
 # Retro - Post-Task Retrospective
 
 ## Hard Rules
-- Review the completed session diff, errors, rework, and user corrections for durable lessons.
-- In a fresh session with no context, you MUST ask for friction or commits instead of guessing.
+- Review the completed session diff, caller-supplied commit SHAs, errors, rework, and user corrections for durable lessons.
+- In a fresh session with neither session context nor caller-supplied commits/friction, you MUST ask for friction or commits instead of guessing.
 - You MUST NOT modify installed skill packages or create or edit always-loaded instruction files.
 - You MUST wait before editing `CODING_STANDARDS.md`, and before a check that cannot fail on the cited mistake.
-- When this session already has the completed diff, edit a mechanical check, prove `/tmp` fail then worktree pass, and commit. Do not wait for a second approval.
+- When this session has the completed diff or caller-supplied commits and friction, edit a mechanical check, prove `/tmp` fail then worktree pass, and commit without waiting for a second approval.
 - If either proof fails, do not commit and ask.
 - Never run `git checkout`, `git restore`, or mutating `git stash` to replay a past mistake.
 - You MUST prove fail-then-pass via an isolated `/tmp` snippet or read-only `git show <sha>:<path>` written to `/tmp`.
@@ -19,7 +19,7 @@ disable-model-invocation: true
 
 ## 1. High-Signal Friction Only
 - List only concrete friction that caused rework, slop, or risk.
-- Cite the exact session moment for each item and group repeated friction by root cause.
+- Cite the exact session moment or commit for each item and group repeated friction by root cause.
 
 ## 2. Strict Filter (Default = Do Nothing)
 Reject lessons that are:

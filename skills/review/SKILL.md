@@ -1,6 +1,6 @@
 ---
 name: review
-description: Read-only audit for Defects, Advisory, and Challenges. Invoke via /review, spec, implement, simplify, or debug.
+description: Read-only audit for Defects, Advisory, and Challenges. Invoke via /review, spec, simplify, or debug.
 ---
 
 # Review - Universal Read-Only Audit
@@ -10,7 +10,7 @@ description: Read-only audit for Defects, Advisory, and Challenges. Invoke via /
 - Inspect actual files, `git diff HEAD`, and untracked task files from disk, never session memory.
 - Empty input is NEVER `LGTM`; ask for a target and stop.
 - **Single-level isolation:** When invoked directly in a parent session, dispatch at most one zero-context read-only fresh subagent reading `review/SKILL.md`.
-  - Pass the **Payload** only; inside a subagent, execute directly without re-dispatching.
+  - Pass the **Payload** only; inside a subagent or dedicated review worker, execute directly without re-dispatching.
   - Degrade to in-session only if subagents are unavailable; never fan out parallel subagents for large diffs.
 - **In-session de-biasing:** When degraded to in-session because subagents are unavailable, re-read `git diff HEAD` from disk and record at least one named `Mutation` or `Failure` probe in **Coverage** before emitting `LGTM`.
 
@@ -58,6 +58,6 @@ Output `LGTM` below **Coverage** ONLY when input is non-empty and `Defects`, `Ad
 2. **Defects (`P1`):** `[P1 | pass] location - flaw and minimal fix.`
    - You MUST include `Trace`: `Initial state -> Trigger -> file:line -> Failure` or `Premise/State -> Trigger/Scenario -> Failure`, plus a compact `Repro` snippet when cheaply reproducible.
 3. **Advisory (`P2`):** Concise one-liners formatted as `[P2 | pass] location - issue.`, left in place.
-4. **Challenges (max 3):** Ranked insights, tagged `[vs. plan]` when questioning plan decisions, with **Flaw**, **Instead**, and **Skip**.
+4. **Challenges (max 3):** Ranked insights, tagged `[vs. plan]` when questioning plan decisions, naming the structural principle in **Flaw**, plus **Instead** and **Skip**.
    - Follow `references/lenses.md` (`Sketch:`, distinct lenses, `Verify:`, no padding).
 5. **Audit Scope:** One concise line naming scope inspected, isolation mode, tracks run, and unsupported findings dropped.

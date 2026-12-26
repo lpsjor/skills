@@ -211,11 +211,11 @@ def check_markdown_budgets(path: str, label: str, is_skill: bool) -> None:
 required_terms = {
     "brainstorm": ["Delete-First"],
     "debug": ["Symptom at", "Origin at", "unreproduced", "max 2 fix rounds"],
-    "implement": ["git stash", "Prerequisite", "Do not transplant", "tickets", "Unplanned additions", "max 2 fix rounds"],
+    "implement": ["git stash", "Prerequisite", "Do not transplant", "tickets", "Unplanned additions"],
     "retro": ["No lesson", "commit", "/tmp", "fail-then-pass"],
     "review": ["Defects", "Advisory", "Challenges", "LGTM", "[vs. plan]", "lockfiles", "Empty input", "Sketch:"],
     "simplify": ["breaking-external", "breaking-internal", "Pain diagnosis", "git blame", "Phase 1", "--numstat", "max 2 fix rounds"],
-    "spec": ["secrets", "PII", "Surface Budget", "Non-Goals"],
+    "spec": ["secrets", "PII", "Surface Budget", "Non-Goals", "ticket-slicing.md"],
 }
 
 for skill_file in sorted(glob.glob(os.path.join(root, "skills", "*", "SKILL.md"))):
@@ -228,7 +228,7 @@ for skill_file in sorted(glob.glob(os.path.join(root, "skills", "*", "SKILL.md")
             if term not in skill_text:
                 fail(f"{skill_name}: missing required contract term '{term}'")
     ref_terms = {
-        "implement": {"multi-slice.md": ["done-when", "obsolete", "impl/"]},
+        "spec": {"ticket-slicing.md": ["done-when", "obsolete"]},
         "simplify": {"modes.md": ["inconclusive", "limiter"]},
     }
     wanted_refs = ref_terms.get(skill_name, {})

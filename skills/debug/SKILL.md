@@ -1,6 +1,6 @@
 ---
 name: debug
-description: Symptom-driven root-cause investigation, minimal origin fix, sibling scan, regression test, review, and auto-commit. Invoke ONLY via /debug.
+description: Symptom-driven root-cause investigation, minimal origin fix, sibling scan, regression test, internal review, and commit. Invoke ONLY via /debug.
 disable-model-invocation: true
 ---
 
@@ -13,7 +13,7 @@ disable-model-invocation: true
   - You MUST NOT patch the crash site unless the crash site is an external trust boundary.
 - Dirty baseline: Record `git status --short -uall` before editing; unrelated dirty paths are baseline. Never run `git checkout`, `git restore`, or mutating `git stash`.
 - Remove all temporary instrumentation before verification and `review`.
-- If fixing the defect requires a design or contract change, stop and route to `/spec`.
+- If fixing the defect requires a design or contract change, stop and recommend `/spec`; never invoke `/spec` or `/retro` automatically.
 
 ## Process
 1. **Reproduce (`No repro, no fix`):** Capture the exact failing command or write a minimal failing test reproducing the symptom.
@@ -25,14 +25,13 @@ disable-model-invocation: true
 4. **Regression Test & Why Missed:** Keep the failing reproduction as a permanent regression test and run full verification.
    - Any new failure MUST stop execution until fixed; explain in one line why existing tests missed it.
 5. **Review:** Run `review` in a fresh subagent reading `../review/SKILL.md`; use in-session `review` only when subagents are unavailable.
-   - Pass the **Payload** in `../review/SKILL.md`.
-   - Verify each returned `P1` `Trace` against disk (`confirmed` or `refuted`), moving refuted items to a brief footnote.
-   - Run the two-stage auto-fix loop (max 2 fix rounds) in `../implement/references/fix-loop.md`.
-6. **Auto-commit for standalone `/debug`:** When verified green with `P1 == 0`, stage strictly modified fix and regression test paths (never `git add -A` or baseline dirt), and commit on the current branch.
-   - Confirm zero task-owned dirt via `git status --short -uall`; skip committing when invoked inline from `/implement` or `/simplify`.
-   - After that commit, run `../retro/SKILL.md` once. Skip retro when the task stops unverified.
+   - Pass the **Payload** in `../review/SKILL.md`; verify each returned `P1` `Trace` against disk (`confirmed` or `refuted`), moving refuted items to a brief footnote.
+   - Run two-stage auto-fix (max 2 fix rounds): Round 1 fixes confirmed `P1`, mechanical `P2`, and non-contradicting `Challenges`; Round 2 fixes confirmed `P1` or regressions only, re-verifying and re-running `review` each round.
+   - Stop with no commit when a decision is required, an external contract breaks, or confirmed `P1` remains after round 2.
+6. **Scoped commit:** When verified green with `P1 == 0`, stage strictly modified fix and regression test paths (never `git add -A` or baseline dirt), and commit on the current branch.
+   - Confirm zero task-owned dirt via `git status --short -uall`, then stop.
 
 ## Output
 End with a concise **Summary**:
 - `Symptom at` and `Origin at`, confirmed hypothesis, and why existing tests missed it.
-- Exact sibling files and symbols checked, verification command and result, review rounds and fixes applied, and commit SHA (or caller-managed status).
+- Exact sibling files and symbols checked, verification command and result, commit SHA, and internal review note (mode, rounds, and fixes applied).

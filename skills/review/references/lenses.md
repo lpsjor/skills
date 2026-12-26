@@ -17,6 +17,7 @@ Execute applicable probes and summarize concrete outcomes in **Coverage**.
 | Boundary | List trust boundaries; require parse at edge and fail-fast inside | `Defects` or `Advisory` |
 | Failure | Trace every I/O or external call failure path | `Defects` |
 | Performance | Name hot-path `N`, complexity, and allocations; unbounded `O(N^2)`, loop N+1, or unbounded memory are `P1` | `Defects` or `Advisory` |
+| Coupling | Name how callers can misuse the API (flags, order) and what ripples across modules on change | `Challenges` |
 | Mutation | Invert each critical branch or shift threshold by 1; verify a test fails | `Defects` |
 
 ## Doc / Proposal Probes
@@ -36,5 +37,6 @@ Execute applicable probes and summarize concrete outcomes in **Coverage**.
 - Never inflate speculative unrequested features or stylistic preferences to `P1`.
 - **Challenge contract:**
   - `Challenge #1` includes `Sketch:` with replacement code or data shape in `<= 15` lines; drop or demote to `Advisory` if no sketch is possible.
+  - Name the structural principle in **Flaw** (e.g. policy mixed with mechanism, shallow boundary, control flow masking data shape).
   - Each Challenge comes from a different lens and carries `Verify:` with a check under one minute.
   - Zero findings is valid; do not pad findings to avoid `LGTM`.

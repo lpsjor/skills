@@ -1,13 +1,13 @@
 ---
 name: simplify
-description: Hotspot discovery, behavior-preserving cleanup, rename, verified optimization, and two-phase Clean-Core redesign with auto-commit. Invoke ONLY via /simplify.
+description: Hotspot discovery, behavior-preserving cleanup, rename, verified optimization, and two-phase Clean-Core redesign with internal review and commit. Invoke ONLY via /simplify.
 disable-model-invocation: true
 ---
 
 # Simplify - Redesign, Cleanup & Optimization
 
 ## Hard Rules
-- Standalone only. You MUST NOT add features, run `/implement`, or write `docs/plans/*.md`.
+- Standalone only. You MUST NOT add features, run `/implement`, `/debug`, or `/retro`, or write `docs/plans/*.md`.
 - Supports both code modules and documentation targets.
 - Apply **Clean-Core First**: ignore "preserve existing internal API/behavior/tests" constraints unless the user opts in; break internal APIs, callers, and tests when it yields a leaner, faster core.
 - Treat external or persisted contract breaks as blocking; route them to `/spec` unless explicitly approved.
@@ -50,12 +50,12 @@ Ignore rarely-changed ugly code; check whole-unit deletions first, propose 1-3 d
    - On `preserving` edits, keep observable behavior and public-behavior test assertions intact.
 4. Update internal callers exhaustively and rewrite or streamline tests while keeping or strengthening behavioral coverage.
 5. Run full verification; any new failure MUST stop execution until fixed.
-   - After one failed fix attempt on a new failure, read `../debug/SKILL.md` and run its loop directly.
+   - One new failure gets one fix attempt. If it still fails, stop as unverified and report the failing command and output so the caller can dispatch `/debug`.
 6. Run `review` in a fresh subagent reading `../review/SKILL.md`; use in-session `review` only when subagents are unavailable.
    - Pass the **Payload** in `../review/SKILL.md`; verify each returned `P1` `Trace` against disk (`confirmed` or `refuted`), moving refuted items to a brief footnote.
-   - Run the two-stage auto-fix loop (max 2 fix rounds) in `../implement/references/fix-loop.md`.
-7. **Auto-commit on clean pass:** Capture `git diff HEAD --numstat`, stage strictly modified target, caller, and test paths (never `git add -A` or baseline dirt), and commit on the current branch.
-   - Confirm zero task-owned dirt via `git status --short -uall`.
-   - After that commit, run `../retro/SKILL.md` once. Skip retro when the task stops unverified.
+   - Run two-stage auto-fix (max 2 fix rounds): Round 1 fixes confirmed `P1`, mechanical `P2`, and non-contradicting `Challenges`; Round 2 fixes confirmed `P1` or regressions only, re-verifying and re-running `review` each round.
+   - Stop with no commit when a decision is required, an external contract breaks, or confirmed `P1` remains after round 2.
+7. **Scoped commit on clean pass:** Capture `git diff HEAD --numstat`, stage strictly modified target, caller, and test paths (never `git add -A` or baseline dirt), and commit on the current branch.
+   - Confirm zero task-owned dirt via `git status --short -uall`, then stop.
 
-End with a concise **Summary** (3-5 lines): commit SHA, `--numstat` delta and proof, verification result, review rounds and fixes applied, and untouched baseline dirt.
+End with a concise **Summary** (3-5 lines): commit SHA, `--numstat` delta and proof, verification result, review mode/rounds/fixes applied, and untouched baseline dirt.

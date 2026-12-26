@@ -27,8 +27,6 @@ disable-model-invocation: true
 6. State your recommended pick with a one-line rationale.
 
 ## Exit
-- When one direction survives and it breaks no external or persisted contract, continue in this session.
-  - Read `../simplify/SKILL.md` when that direction only deletes or cleans existing code.
-  - Otherwise read `../spec/SKILL.md`.
-- When two or more directions survive, ask which direction to send to `/spec`, `/simplify`, or apply in chat.
+- Always stop after presenting directions; never invoke `/spec`, `/simplify`, or `/implement` automatically.
+- Recommend `/simplify` if the pick only deletes or cleans existing code, or `/spec` otherwise; ask when two or more directions survive.
 - End with a brief **Summary** (2-4 lines): files inspected, Blind Draft shape delta, prior art checked, and recommended pick.

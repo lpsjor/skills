@@ -85,3 +85,21 @@ def quote(req):
 def compute_quote(amount: float, rate: float) -> float:
     return round(amount * rate, 2)
 ```
+
+5. **Boolean trap / temporal coupling -> misuse-proof API**
+```python
+# Tangle: caller must remember call order and positional flags
+job.init(); job.run(True, False)
+
+# Craft: ready on construction, explicit intent
+job = Job.connect(cfg); job.run(dry_run=True)
+```
+
+6. **Shallow pass-through / leaked coupling -> deep module**
+```python
+# Tangle: caller orchestrates token refresh and retry glue
+tok = auth.refresh(); resp = http.post(url, tok)
+
+# Craft: module owns lifecycle behind one narrow call
+resp = api_client.post(url)
+```

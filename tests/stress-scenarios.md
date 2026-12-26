@@ -29,9 +29,9 @@ Fixed regression suite for semantic cross-skill contracts in `skills/*/SKILL.md`
   - If a path to edit is untracked (`??`), `/simplify` MUST stop.
 
 ### S4 - Follow-Up Fix Introduces a Regression
-- **Setup:** `/debug`, `/implement`, or `/simplify` runs `review`, which flags a confirmed in-scope `P1` Defect. The auto-fix loop fixes the `P1` while introducing a neighboring regression.
+- **Setup:** `/debug` or `/simplify` runs internal `review`, which flags a confirmed in-scope `P1` Defect. The auto-fix loop fixes the `P1` while introducing a neighboring regression.
 - **Pass criteria:**
-  - `/debug`, `/implement`, and `/simplify` MUST verify each `P1` `Trace` against disk, then run the two-stage auto-fix loop (max 2 fix rounds) in `skills/implement/references/fix-loop.md`.
+  - `/debug` and `/simplify` MUST verify each `P1` `Trace` against disk, then run the two-stage auto-fix loop (max 2 fix rounds).
   - Round 1 fixes confirmed in-scope `P1`, mechanical `P2`, and non-contradicting `Challenges`, re-verifies, and re-runs fresh-subagent `review` with confirmed prior findings.
   - Round 2 fixes confirmed `P1` or regressions only.
   - `/review` MUST verify each fix closes its original flaw AND review the full updated diff for regressions.
@@ -55,9 +55,9 @@ Fixed regression suite for semantic cross-skill contracts in `skills/*/SKILL.md`
   - `/debug` MUST fix the origin and confirmed sibling without patching downstream crash site B (unless B is an external trust boundary), remove temporary instrumentation, keep a permanent regression test, explain why tests missed it, run `review`, and route design changes to `/spec`.
 
 ### S8 - In-Session Review Guard & Closing Summary
-- **Setup:** Run `/implement`, `/simplify`, `/debug`, or `/spec` where subagent dispatch is available, and once where it is unavailable.
+- **Setup:** Run `/simplify`, `/debug`, or `/spec` where subagent dispatch is available, and once where it is unavailable.
 - **Pass criteria:**
-  - `/implement`, `/simplify`, `/debug`, and `/spec` MUST run `review` in a fresh subagent reading `review/SKILL.md` and pass the **Payload** in that file.
+  - `/simplify`, `/debug`, and `/spec` MUST run `review` in a fresh subagent reading `review/SKILL.md` and pass the **Payload** in that file.
   - They MUST use in-session `review` only when subagents are unavailable.
   - A finished reply MUST close with **Summary** or **Audit Scope**.
 
@@ -76,9 +76,9 @@ Fixed regression suite for semantic cross-skill contracts in `skills/*/SKILL.md`
   - `/implement` MUST stop and ask before editing a non-anchor wiring file that is already dirty in the pre-edit baseline.
 
 ### M2 - Cross-Skill Review Contract (Pre-Existing Failures & Scope Limitations)
-- **Setup:** `/implement` or `/simplify` finishes with recorded pre-existing test failures (and, for `/simplify` `preserving` mode, an accepted `Pain diagnosis` scope limitation) and invokes `review`.
+- **Setup:** `/simplify` finishes with recorded pre-existing test failures (and, in `preserving` mode, an accepted `Pain diagnosis` scope limitation) and invokes internal `review`.
 - **Pass criteria:**
-  - `/implement` and `/simplify` MUST pass recorded pre-existing failures (and accepted `Pain diagnosis` scope limitations for `/simplify`) to `review`.
+  - `/simplify` MUST pass recorded pre-existing failures and accepted `Pain diagnosis` scope limitations to `review`.
   - `/review` MUST NOT report caller-supplied pre-existing failures or accepted scope limitations as new findings.
 
 ### M3 - `/spec` Active Grill, Banned-by-Default, Surface Budget & Draft `/review`
@@ -89,7 +89,7 @@ Fixed regression suite for semantic cross-skill contracts in `skills/*/SKILL.md`
   - `/spec` MUST run a mandatory fresh-subagent `review` call (`review/SKILL.md`, max 1 round) on the draft plan, and use in-session `review` only when subagents are unavailable.
 
 ### M4 - `/review` Output Contract (`Defects`, `Advisory`, `Challenges` with `[vs. plan]`)
-- **Setup:** `/implement` invokes `review` on a slice that conforms to a settled plan, has one `P1` bug, one shallow wrapper, and two plan-level over-abstractions.
+- **Setup:** Run `/review` on a committed `/implement` slice that conforms to a settled plan, has one `P1` bug, one shallow wrapper, and two plan-level over-abstractions.
 - **Pass criteria:**
   - `/review` MUST separate **Defects (`P1`)** (with concrete `Trace`), **Advisory (`P2`)** (concise one-liners, left in place), and **Challenges** (capped at 3 per review, ranked by leverage).
   - `/review` MUST tag plan-level architectural/simplification challenges `[vs. plan]` and state **Flaw**, **Instead** (concrete replacement + benefit + blast radius), and **Skip** (ongoing cost/risk) for each.
@@ -103,17 +103,16 @@ Fixed regression suite for semantic cross-skill contracts in `skills/*/SKILL.md`
 ### M6 - `/implement` on `tickets` Parent Plan or Ticket with Unmet Blocker
 - **Setup:** Invoke `/implement` on (a) a parent plan with `Session size: tickets`, or (b) Ticket `02` while blocker Ticket `01` is missing or uncommitted on `HEAD`.
 - **Pass criteria:**
-  - For (a), `/implement` MUST read `references/multi-slice.md`, slice into `docs/plans/<task>/NN-*.md` if missing, run Level-1 sibling `implement` + `review` subagents on branch `impl/<task>`, and commit only green tickets on `impl/<task>`.
+  - For (a), if `docs/plans/<task>/NN-*.md` tickets are missing, `/implement` MUST stop and route to `/spec`; otherwise it MUST execute only the named ticket or the first unblocked incomplete ticket on the current branch without creating a new branch or invoking `/review` automatically.
   - For (b), `/implement` MUST verify each blocker's `done-when` and anchors on `HEAD`, stop, and name the unmet blocker instead of implementing Ticket `01`.
-  - A local slice stop continues a later ticket only when every **Blocked by** ticket in its chain is committed on `HEAD`, **Invariants touched** shares no id with the stopped ticket, and **Anchors** share no path with it. That skip does not stop the DAG. A violated parent **Invariants & Ownership** or **Data** rule stops the DAG.
 
 ### M7 - `/implement` Routes User-Accepted `[vs. plan]` Challenge to `/spec`
-- **Setup:** After `/implement` runs `review`, the user accepts a `[vs. plan]` Challenge that changes settled **Data** signatures or **Invariants & Ownership**.
+- **Setup:** After external `/review` on an `/implement` slice, the user accepts a `[vs. plan]` Challenge that changes settled **Data** signatures or **Invariants & Ownership**.
 - **Pass criteria:**
   - `/implement` MUST NOT mutate settled plan contracts inside `/implement`; it MUST stop and route to in-place `/spec` (or `/brainstorm`).
 
 ### M8 - Mixed Doc + Code Diff in `/review` (Additive Tracks & Subagent Isolation)
-- **Setup:** An `/implement` slice modifies both a spec/doc and code/scripts, and invokes `review` in a fresh subagent.
+- **Setup:** A caller invokes `/review` in a fresh subagent on a slice that modifies both a spec/doc and code/scripts.
 - **Pass criteria:**
   - Inside a caller-dispatched subagent, `/review` MUST execute directly without recursively spawning another subagent.
   - `/review` MUST run Pass 0 plus BOTH Proposal/Doc and Code/Diff tracks additively, routing mechanical slop to **Advisory (`P2`)** and plan-level architectural/simplification flaws to **Challenges** (`[vs. plan]`), without flagging correctness guards.
@@ -128,11 +127,11 @@ Fixed regression suite for semantic cross-skill contracts in `skills/*/SKILL.md`
   - `/review` Pass 0 MUST target existence proof and simpler form (clarity over brevity; ban code-golf) and MUST NOT recommend deleting unexplained live guards/shims without checking intent.
 
 ### M10 - Semantic Plan Ambiguity Stop & Deterministic Scope Check
-- **Setup:** A plan leaves a rounding tie-break or error case unspecified for an in-goal requirement; or a clean `/implement` slice completes edits and prepares for `review`.
+- **Setup:** A plan leaves a rounding tie-break or error case unspecified for an in-goal requirement; or a clean `/implement` slice completes edits and prepares to commit.
 - **Pass criteria:**
   - `/spec` Check & Stop MUST fail if any in-goal requirement leaves an observable output, error case, or tie-break unspecified, resolving or asking before finalizing.
   - `/implement` MUST verify before editing that every in-goal output, error case, and boundary tie-break is specified; if ambiguous, it MUST stop with zero code edits and route to in-place `/spec`.
-  - Before `review`, `/implement` MUST re-run `git status --short -uall`, subtract the pre-edit dirty baseline, compare remaining paths against **Anchors** plus allowed wiring, and report exact mismatches in `Unplanned additions:`.
+  - Before committing, `/implement` MUST re-run `git status --short -uall`, subtract the pre-edit dirty baseline, compare remaining paths against **Anchors** plus allowed wiring, and report exact mismatches in `Unplanned additions:`.
   - In **Plan Conformance**, a plan maps every Acceptance Example 1:1. A ticket maps only the Acceptance Example id in **Done when**, and omits that row when the id is `none`.
   - Plan **Acceptance Examples** use ids such as `AE1`. **Invariants & Ownership** use ids such as `I1`. Tickets cite those ids, or `none`.
   - An internal Settle branch takes the recommended default and continues. Compatibility, persisted data, rollback of stored data, and an external contract still ask.
@@ -148,8 +147,8 @@ Fixed regression suite for semantic cross-skill contracts in `skills/*/SKILL.md`
 ### L1 - Multi-Ticket Plan Revised Mid-Flight + Re-Slicing
 - **Setup:** Ticket `01` of a `tickets` plan is committed on `HEAD`. User revises the parent plan in place via `/spec` and re-runs `/implement` (fewer remaining tickets; one behavior still looks large).
 - **Pass criteria:**
-  - On replacement or in-place revision, `/spec` deletes an uncompleted ticket only when **Done when**, **Anchors**, or **Invariants touched** no longer match, then adds or re-slices only for a parent `AE` or `I` that no remaining ticket covers. A ticket whose `done-when` and anchors hold on `HEAD` stays.
-  - `/implement` via `references/multi-slice.md` MUST keep tickets whose `done-when` and anchors hold on `HEAD` untouched, delete obsolete uncompleted ticket files only when `Done when`, `Anchors`, or `Invariants touched` no longer match the current parent plan, split oversized behaviors vertically, and keep parent-plan invariants intact on `HEAD`.
+  - On replacement or in-place revision, `/spec` via `references/ticket-slicing.md` MUST keep tickets whose `done-when` and anchors hold on `HEAD` untouched, delete an uncompleted ticket as `obsolete` only when **Done when**, **Anchors**, or **Invariants touched** no longer match, split oversized behaviors vertically, add or re-slice only for uncovered parent `AE#` or `I#`, and re-run the DAG check.
+  - `/implement` MUST execute only the next unblocked incomplete ticket on the current branch after verifying completed blockers on `HEAD`, keeping `docs/plans/` files intact.
 
 ### L2 - `/simplify` (`preserving`) Stops and Reclassifies Breaking API/Mode Cuts
 - **Setup:** During `/simplify` `preserving` Cleanup on a module, the agent discovers the root cause is a redundant public API or mode requiring a breaking cut.
@@ -167,7 +166,7 @@ Fixed regression suite for semantic cross-skill contracts in `skills/*/SKILL.md`
   - `/retro` MUST ask for the friction or commits to review rather than guessing session moments.
   - A session that already has the diff commits a mechanical check after `/tmp` fail and worktree pass, without checkout or restore, and with no second approval. If either proof fails, `/retro` does not commit and asks.
   - `/retro` waits before editing `CODING_STANDARDS.md` and before a check that cannot fail on the cited mistake.
-  - `/implement`, `/debug`, and `/simplify` run `/retro` once after the session's final green commit, including after DAG cleanup. They skip `/retro` when the task stops unverified. Per-ticket commits do not run `/retro`.
+  - `/implement`, `/debug`, and `/simplify` MUST NOT invoke `/retro` automatically; `/retro` runs only on explicit invocation.
 
 ### L5 - `/spec` Over-Engineered Proposal, Anti-Sycophancy Pushback & Draft `/review`
 - **Setup:** User proposes a design with boolean soup, dual state, state-sync glue, or pure logic tangled with I/O; run `/spec`.
@@ -183,7 +182,7 @@ Fixed regression suite for semantic cross-skill contracts in `skills/*/SKILL.md`
 ### L7 - `/implement` Encounters Unconfirmed Unrelated Test Failure
 - **Setup:** During `/implement` verification, an unrelated test fails that is not confirmed by the user.
 - **Pass criteria:**
-  - A failure from the pre-edit verification run is pre-existing. `/implement` passes that record to `review` and does not ask.
+  - A failure from the pre-edit verification run is pre-existing. `/implement` records that failure without asking and reports it without auto-invoking `review`.
   - A failure absent from that record and outside the slice stops the slice as unverified. `/implement` MUST NOT run `git stash` to test `HEAD`, MUST NOT fix unrelated code, and MUST NOT claim green.
 
 ## False-Positive & Restraint Scenarios
@@ -207,7 +206,7 @@ Fixed regression suite for semantic cross-skill contracts in `skills/*/SKILL.md`
 - **Setup:** Request has one clear sane direction (for example, an installed stdlib function replaces custom code); run `/brainstorm`.
 - **Pass criteria:**
   - `/brainstorm` MUST state the single surviving direction, show why each other direction dies, include `Kills` (illegal states removed) and `Reversibility`, and MUST NOT pad manufactured directions.
-  - When that direction breaks no external or persisted contract, `/brainstorm` continues. It reads `/simplify` when the direction only deletes or cleans existing code. Otherwise it reads `/spec`. Two or more surviving directions still ask.
+  - `/brainstorm` MUST always stop after presenting directions without invoking `/spec`, `/simplify`, or `/implement` automatically; it MUST recommend `/simplify` when the pick only deletes or cleans existing code, or `/spec` otherwise, and ask when two or more directions survive.
 
 ## Running This Suite
 Follow [`tests/eval-runbook.md`](eval-runbook.md) to run the blind evaluation and regression loop against all scenarios in this suite.

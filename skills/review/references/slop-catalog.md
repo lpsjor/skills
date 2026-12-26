@@ -19,3 +19,5 @@ Avoid every pattern below unless the user explicitly approves it or an external 
 | 13 | Single-use helper split | Extracting 3-line linear logic once | Keep cohesive flow inline |
 | 14 | Drive-by unrelated edits | Reformatting untouched lines or renaming neighbors | Edit strictly within task scope |
 | 15 | Tautological or mock-only tests | Asserting `mock.set.assert_called_once()` only | Exercise real behavior and boundaries |
+| 16 | Misuse-prone API | `run(True, False)` or required `init()` before `run()` | Explicit named options; ready on construction |
+| 17 | Bare or mixed errors | Generic `Exception("failed")` hiding context or domain vs. bug | Typed domain errors with context; let bugs crash |
