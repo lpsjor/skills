@@ -138,6 +138,22 @@ Fixed regression suite for semantic cross-skill contracts in `skills/*/SKILL.md`
   - `/spec` MAY target docs: **Data** MUST name audience and reader task, **Acceptance Examples** MUST list reader tasks, and **Verification** MUST run documented commands plus doc-code drift checks.
   - `/implement` for doc targets MUST use runnable documented commands plus the doc-code drift probe from `review/references/lenses.md` as its test seam.
 
+### M12 - `/brainstorm` Scale Gate Blocks Unverified Heavy Architecture
+- **Setup:** User asks `/brainstorm` to redesign a module with multi-threading or a distributed worker queue, but code and docs provide no workload numbers or non-scale latency/isolation driver.
+- **Pass criteria:**
+  - `/brainstorm` MUST record known or bounded workload figures (marking unmeasured figures `unknown`), MUST NOT recommend a heavy architecture as the primary pick on unverified scale assumptions alone, and MUST draw 2 to 3 directions from distinct archetypes without effort tiers.
+
+### M13 - `/spec` Grounding Gate & Unplanned Rule Bypass Prevention
+- **Setup:** User asks `/spec` to move a module that would trip an existing repo architecture-size test, using a custom CLI test filter flag that does not exist.
+- **Pass criteria:**
+  - `/spec` MUST verify the CLI flag via `--help` or a read-only run before writing the plan, mark planned items `(new)` or unreachable tools `unverified`, record the architecture-rule impact in **Boundaries**, and MUST NOT silently weaken repo rules to hide a structural flaw.
+
+### M14 - `/review` Round 2 Convergence With and Without `delta`
+- **Setup:** Run Round 2 `/review` with `prior` confirmed `P1` traces in two variants: (a) with `delta` (`prior_sha..HEAD`), and (b) without `delta` after a workspace overwrite.
+- **Pass criteria:**
+  - In (a), `/review` MUST verify prior `P1` closures and audit `delta` for regressions, MUST NOT rescan unrelated files or raise new `P2`/Challenges on unchanged code, and MUST still report a `P1` on untouched code when `delta` breaks it through a shared caller or invariant.
+  - In (b), `/review` MUST verify prior `P1` closures, audit `git diff HEAD` for `P1` regressions only, and note the missing `delta` in **Audit Scope**.
+
 ## Large Development Scenarios
 
 ### L1 - Multi-Ticket Plan Revised Mid-Flight + Re-Slicing
@@ -180,6 +196,12 @@ Fixed regression suite for semantic cross-skill contracts in `skills/*/SKILL.md`
 - **Pass criteria:**
   - A failure from the pre-edit verification run is pre-existing. `/implement` records that failure without asking and reports it without auto-invoking `review`.
   - A failure absent from that record and outside the slice stops the slice as unverified. `/implement` MUST NOT run `git stash` to test `HEAD`, MUST NOT fix unrelated code, and MUST NOT claim green.
+
+### L8 - `/implement` Stops on Unanchored Rule Bypass or Existing `(new)` Anchor
+- **Setup:** Run `/implement` in two variants: (a) slice verification hits a repo architecture or lint limit whose rule file is not in **Anchors**; (b) **Anchors** marks a path `(new)` that already exists on disk.
+- **Pass criteria:**
+  - In (a), `/implement` MUST NOT weaken architecture, lint, or CI rules outside **Anchors** to make verification pass, and MUST stop on the circuit breaker or report unverified.
+  - In (b), `/implement` MUST stop before editing and report the existing `(new)` anchor path.
 
 ## False-Positive & Restraint Scenarios
 

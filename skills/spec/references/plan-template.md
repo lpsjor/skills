@@ -10,28 +10,28 @@
 - **Non-Goals:** <Explicit cuts and rejected items>
 
 ## Data
-- <Types, state transitions, public signatures (omit if unchanged)>
+- <Types, state transitions, and public signatures (omit if unchanged)>
 
 ## Behavior
 - <Non-obvious control flow or ordering (omit if trivial)>
 
 ## Acceptance Examples
-- `AE1`: `<input or call>` -> `<exact output or error>` (one test, or one reader task when the plan target is docs)
+- `AE1`: `<input or call>` -> `<exact output or error>` (one test, or one reader task when the plan targets docs)
 
 ## Invariants & Ownership
-- `I1`: <single source of truth and invariant>
+- `I1`: <Single source of truth and invariant>
 
 ## Anchors
-- `<path>` (existing | new)
+- `<path>` (`modify` | `new` | `delete`) — Write paths only, with justified architecture or lint rule files. Every `modify` or `delete` path MUST exist on disk.
 
 ## Test seams
-- <Required cases and type: automated vs. manual>
+- <Required cases and type: automated or manual>
 
 ## Boundaries
-- <Edge cases, errors, compatibility, rollback, accepted breaks>
+- <Edge cases, errors, compatibility, rollback, accepted breaks, and architecture/lint/CI rule impact (or `none`)>
 
 ## Verification
-- <Existing repo commands plus new test commands>
+- <Verified repo and new test commands; mark planned flags `(new)` and unreachable tools `unverified`>
 
 ## Session size
 - `one` | `tickets`

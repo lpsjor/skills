@@ -1,6 +1,6 @@
 ---
 name: simplify
-description: Hotspot discovery and Clean-Core simplification planning into docs/plans/ without editing application code. Invoke ONLY via /simplify.
+description: Hotspot discovery and Clean-Core simplification planning into docs/plans/ without editing application code. Invoke only via /simplify.
 disable-model-invocation: true
 ---
 
@@ -21,6 +21,8 @@ Ignore rarely-changed ugly code; check whole-unit deletions first, propose 1-3 s
 
 ## 1. First-Principles Diagnosis
 1. Read callers, contracts, tests, `CODING_STANDARDS.md`, and `../review/references/slop-catalog.md`.
+   - Treat task-relevant first-party packages (embedded or workspace) as editable code.
+   - You MUST check external release and consumer boundaries before proposing breaking edits to a shared package.
    - Read `../review/references/lenses.md` and run Blind Draft before reading target bodies; do not ask what the code answers.
 2. Ask: *"If we wrote this module or doc from scratch today for actual callers, what is the smallest, fastest shape?"*
 3. Classify every candidate:
@@ -34,7 +36,7 @@ Ignore rarely-changed ugly code; check whole-unit deletions first, propose 1-3 s
    - State uncovered incident risks with exact commit SHAs under **Do vs. Skip** and ask if unclear.
 6. If 0 candidates exist, output `Nothing to simplify` and stop without writing `docs/plans/`.
 
-**Auto-write gate:** Proceed to Section 2 ONLY when >= 1 candidate exists, target is named, all items are `preserving`, and there are 0 unexplained Chesterton's Fence cuts, 0 out-of-scope causes, and 0 external breaks.
+**Auto-write gate:** Proceed to Section 2 only when >= 1 candidate exists, target is named, all items are `preserving`, and there are 0 unexplained Chesterton's Fence cuts, 0 out-of-scope causes, and 0 external breaks.
 Otherwise, output a ranked **Simplification Plan** and stop without writing `docs/plans/`:
 - **Class:** `preserving`, `breaking-internal`, or `breaking-external`.
 - **Change:** Exact redesign or cut, plus **Old vs. New** API or data shape.
@@ -47,6 +49,8 @@ Otherwise, output a ranked **Simplification Plan** and stop without writing `doc
 You MUST NOT include secrets or PII. Follow `../spec/references/plan-template.md` so a fresh session implements from this file alone.
 - Include **Acceptance Examples** and omit inapplicable optional sections; list legacy control flow under **Discarded / Do not transplant**.
 - When `Session size` is `tickets`, read `../spec/references/ticket-slicing.md` and write `docs/plans/<kebab-case-task>/01-*.md` through `NN-*.md` now.
+- Ground facts before writing: verify non-obvious CLI flags via `--help` or read-only run; mark planned flags `(new)` and unreachable tools `unverified`.
+- Confirm every `modify` or `delete` anchor exists on disk, and record architecture/lint/CI rule impact (or `none`) in **Boundaries**.
 - Verify no missing anchor, missing invariant, unbacked verification command, or unspecified observable behavior before finalizing.
 - Always stop after writing the plan; print the plan path (or first unblocked ticket path) for external `/review` or `/implement`.
 

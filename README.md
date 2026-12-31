@@ -64,7 +64,7 @@ Audit Scope: main..HEAD reviewed via fresh subagent (Pass 0, Code / Diff); 0 uns
 
 | Common failure mode | How `lpsjor/skills` handles it |
 | --- | --- |
-| **Prompt bloat gets ignored** | Every skill stays under 800 words, `<= 35` words/line, `<= 1` parenthetical/line, and `<= 6` `MUST`/skill, with tiered `references/` and concise evidence-backed summaries enforced in CI. |
+| **Prompt bloat gets ignored** | Every skill stays under 1000 words, `<= 35` words/line, `<= 1` parenthetical/line, and `<= 10` `MUST`/skill, with tiered `references/` and concise evidence-backed summaries enforced in CI. |
 | **Skills hijack normal chat** | All 7 skills set `disable-model-invocation: true` -- zero ambient trigger noise and zero hidden cross-skill invocations. |
 | **AI slop & over-abstraction** | `/spec` runs Blind Draft, Premise Red Team, Clean-Core First, a Banned-by-default list, and a visible Surface Budget; `/simplify` runs Blind Draft and writes Clean-Core `docs/plans/` redesigns without touching code; `/review` backs top Challenges with concrete `Sketch:` code. |
 | **Silent scope & contract drift** | `HEAD` is the single source of truth; `/implement` executes one slice on the current branch, stops on unmet blockers, dirty anchors, underspecified tie-breaks, and circuit breakers, runs deterministic `git status` scope checks against **Anchors**, and commits strictly scoped files without auto-chaining. |
@@ -152,7 +152,7 @@ Progressive references live under [`skills/review/references/`](skills/review/re
 
 Skill prompts in this repo are tested and linted like code:
 
-- **Static CI checks ([`tests/check-skills.sh`](tests/check-skills.sh)):** Runs on every push and PR via [GitHub Actions](.github/workflows/check-skills.yml). Enforces budgets (`<= 800` words/skill, `<= 800` words/ref, `<= 3` refs/skill, `<= 35` words/line, `<= 25` words/table cell, `<= 1` parenthetical/line, `<= 6` `MUST`/skill), human-readable closing summaries, valid `references/` links, YAML frontmatter, uniform `disable-model-invocation: true`, safe git idioms, zero `HANDOFF-` or `/handoff` references, zero cross-skill `SKILL.md` references, and README link coverage.
+- **Static CI checks ([`tests/check-skills.sh`](tests/check-skills.sh)):** Runs on every push and PR via [GitHub Actions](.github/workflows/check-skills.yml). Enforces budgets (`<= 1000` words/skill, `<= 800` words/ref, `<= 3` refs/skill, `<= 35` words/line, `<= 25` words/table cell, `<= 1` parenthetical/line, `<= 10` `MUST`/skill), human-readable closing summaries, valid `references/` links, YAML frontmatter, uniform `disable-model-invocation: true`, safe git idioms, zero `HANDOFF-` or `/handoff` references, zero cross-skill `SKILL.md` references, and README link coverage.
 - **Regression suite ([`tests/stress-scenarios.md`](tests/stress-scenarios.md)) & blind-audit runbook ([`tests/eval-runbook.md`](tests/eval-runbook.md)):** Adversarial edge cases covering `/spec` anti-slop gates, `/simplify` Simplification Plans, `/review` Defects vs. Challenges, session-first `/review`, boundary validation, circuit breakers, and mid-flight ticket re-slicing.
 - **Behavioral fixture eval ([`tests/eval/`](tests/eval/)) & scoreboard ([`tests/eval/baseline.md`](tests/eval/baseline.md)):** Isolated Python git-repo fixtures with deterministic AST/hidden-test scoring and rubric judging across all core workflows.
 

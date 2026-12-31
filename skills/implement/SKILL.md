@@ -1,6 +1,6 @@
 ---
 name: implement
-description: Execute one plan or ticket slice on the current branch with verification, Plan Conformance, and scoped commit. Invoke ONLY via /implement.
+description: Execute one plan or ticket slice on the current branch with verification, Plan Conformance, and scoped commit. Invoke only via /implement.
 disable-model-invocation: true
 ---
 
@@ -16,9 +16,10 @@ disable-model-invocation: true
   - Stop and route to `/spec` if tickets are missing; otherwise execute only the named ticket or first unblocked incomplete ticket.
 - **Unmet blockers:** Verify each **Blocked by** ticket's `done-when` and anchors hold on `HEAD`; stop and name unmet blockers.
 - **Dirty anchors:** Record `git status --short -uall` before editing; unrelated dirty paths are baseline. Never run `git checkout`, `git restore`, or mutating `git stash`.
-  - Stop, list, and wait if any anchor to edit is already dirty.
+  - Stop, list, and wait if any anchor to edit is already dirty, or if a `(new)` anchor already exists on disk.
 - **Circuit breaker:**
   - You MUST stop on behavioral premise contradictions, violated **Invariants & Ownership** or **Data**, duplicate state or behavior, or behavioral edits outside **Anchors**.
+  - You MUST NOT weaken architecture, lint, or CI rules outside **Anchors** to make verification pass.
   - Allow non-behavioral wiring outside **Anchors** only for imports, exports, test registration, or signature updates without new branching; stop if a wiring file is dirty.
   - **Erratum lane:** Continue on unambiguous non-behavioral discrepancies and tag `erratum(<plan> -> <actual>)` in **Plan Conformance**.
   - Stop with zero edits and route to `/spec` if any in-goal output, error case, or tie-break is underspecified; discarding the direction stops for `/brainstorm`.
